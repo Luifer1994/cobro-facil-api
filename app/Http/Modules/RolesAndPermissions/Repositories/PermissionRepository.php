@@ -27,4 +27,15 @@ class PermissionRepository extends BaseRepository
     {
         return $this->permissionModel->newQuery()->where('guard_name', $guard)->get();
     }
+
+    /** @return list<string> */
+    public function namesByGuard(string $guard = 'api'): array
+    {
+        return $this->permissionModel->newQuery()->where('guard_name', $guard)->pluck('name')->all();
+    }
+
+    public function getByNames(array $names, string $guard = 'api'): Collection
+    {
+        return $this->permissionModel->newQuery()->where('guard_name', $guard)->whereIn('name', $names)->get();
+    }
 }

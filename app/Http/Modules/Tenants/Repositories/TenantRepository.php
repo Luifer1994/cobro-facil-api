@@ -26,7 +26,7 @@ class TenantRepository extends BaseRepository
     public function getAll(int $limit, ?string $search, ?bool $active): LengthAwarePaginator
     {
         return $this->tenantModel->newQuery()
-            ->withCount(['userEmails as users_count' => fn ($query) => $query->where('is_active', true)])
+            ->withCount(['userLogins as users_count' => fn ($query) => $query->where('is_active', true)])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'ilike', "%{$search}%")
@@ -43,7 +43,7 @@ class TenantRepository extends BaseRepository
     public function getById(string $id): ?Tenant
     {
         return $this->tenantModel->newQuery()
-            ->withCount(['userEmails as users_count' => fn ($query) => $query->where('is_active', true)])
+            ->withCount(['userLogins as users_count' => fn ($query) => $query->where('is_active', true)])
             ->where('id', $id)
             ->first();
     }

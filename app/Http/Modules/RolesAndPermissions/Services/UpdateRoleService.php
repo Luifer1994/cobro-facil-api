@@ -6,6 +6,7 @@ use App\Http\Bases\BaseService;
 use App\Http\Modules\RolesAndPermissions\Repositories\PermissionRepository;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\RolesAndPermissions\Resources\RoleResource;
+use App\Support\PermissionCatalog;
 use App\Support\Result;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -29,10 +30,10 @@ class UpdateRoleService extends BaseService
                 return Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404);
             }
 
-            if ($current->name === 'super-admin') {
+            if (in_array($current->name, PermissionCatalog::PROTECTED_ROLES, true)) {
                 DB::rollBack();
 
-                return Result::failure(error: 'El rol super-admin no se edita desde aquí');
+                return Result::failure(error: "El rol {$current->name} siempre tiene todos los permisos y no se edita");
             }
 
             $role = $this->roleRepository->update($id, ['name' => $data['name']]);

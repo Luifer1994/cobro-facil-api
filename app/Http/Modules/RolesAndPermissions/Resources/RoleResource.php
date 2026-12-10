@@ -2,6 +2,7 @@
 
 namespace App\Http\Modules\RolesAndPermissions\Resources;
 
+use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,8 +13,8 @@ class RoleResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            // super-admin siempre tiene todos los permisos (lo resincroniza el seeder): no se edita.
-            'is_protected' => $this->name === 'super-admin',
+            // El dueño (super-admin o Dueño) siempre tiene todo: lo resincroniza el seeder y no se edita.
+            'is_protected' => in_array($this->name, PermissionCatalog::PROTECTED_ROLES, true),
             'permissions' => $this->permissions->map(fn ($permission) => [
                 'id' => $permission->id,
                 'name' => $permission->name,

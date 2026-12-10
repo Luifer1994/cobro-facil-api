@@ -23,7 +23,7 @@ class SeedCentralAccessService extends BaseService
     {
         $this->syncPermissionsService->execute(PermissionCatalog::CENTRAL);
 
-        $role = $this->roleRepository->firstOrCreate(['name' => 'super-admin', 'guard_name' => 'api']);
+        $role = $this->roleRepository->firstOrCreate(['name' => PermissionCatalog::CENTRAL_OWNER_ROLE, 'guard_name' => 'api']);
         $role->syncPermissions($this->permissionRepository->getByGuard('api'));
 
         $email = mb_strtolower($data['email'] ?? env('SEED_CENTRAL_EMAIL', 'admin@cobrofacil.test'));

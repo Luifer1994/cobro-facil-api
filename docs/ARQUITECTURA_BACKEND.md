@@ -106,7 +106,10 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 ## 7. Multi-tenant
 
 - Una base por negocio, con prefijo `tenant_`.
-- `Tenant` y `tenant_user_emails` viven en la conexión `central`.
+- `Tenant` y `tenant_user_logins` viven en la conexión `central`. `tenant_user_logins` es el índice que dice en qué negocios existe un celular o un correo.
+- Se entra con celular o correo en el mismo campo (`login`). `App\Support\LoginIdentifier` lo resuelve: 10 dígitos (con o sin +57) es celular; lo demás, correo. En un negocio el celular es obligatorio y el correo opcional; en el panel central, correo.
+- Los archivos de un negocio (QR de los medios de pago) van al disco `local`, que tenancy aísla en `storage/tenant{id}/`. Nunca son públicos: se sirven por una ruta con permiso.
+- `php artisan tenants:refresh` pone al día permisos, roles, configuración inicial e índice de accesos de todos los negocios. El `DatabaseSeeder` hace lo mismo, así que corre en cada arranque del contenedor (`migrate`, `tenants:migrate`, `db:seed`).
 - Manda el claim `tenant_id` del JWT. Si no viene, se usa `X-Tenant-ID`.
 - `tenancy()->end()` al terminar, para vaciar la caché de permisos de Spatie.
 - Alta de negocio: la hace el dueño de la plataforma (`super-admin`, sin negocio) desde "Negocios" en la app (`/api/tenants/*`, permisos `tenants-*` solo en `PermissionCatalog::CENTRAL`). Un negocio lleva nombre, documento (NIT con dígito de verificación, CC o CE; único, formato en `App\Support\DocumentNumber`), celular de 10 dígitos y un solo correo: el del negocio y el acceso de su administrador (al editar no cambia). `php artisan tenant:create "Nombre" correo clave --document=900123456-7 --phone=3001234567` hace lo mismo desde la consola. No hay registro público.

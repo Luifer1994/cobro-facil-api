@@ -99,7 +99,7 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
-        // Misma base que pgsql. Los modelos centrales (Tenant, TenantUserEmail) la fijan
+        // Misma base que pgsql. Los modelos centrales (Tenant, TenantUserLogin) la fijan
         // para no seguir al cambio de conexión cuando un negocio está inicializado.
         'central' => [
             'driver' => 'pgsql',

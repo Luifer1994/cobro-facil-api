@@ -4,7 +4,7 @@ namespace App\Http\Modules\Users\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
-use App\Http\Modules\Tenants\Repositories\TenantUserEmailRepository;
+use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Http\Modules\Users\Resources\UserResource;
 use App\Support\Result;
@@ -15,7 +15,7 @@ class UpdateUserService extends BaseService
     public function __construct(
         private UserRepository $userRepository,
         private RoleRepository $roleRepository,
-        private TenantUserEmailRepository $tenantUserEmailRepository,
+        private TenantUserLoginRepository $tenantUserLoginRepository,
     ) {}
 
     public function execute(string $id, array $data): Result
@@ -26,33 +26,19 @@ class UpdateUserService extends BaseService
         try {
             $current = $this->userRepository->getById($id);
             if (! $current) {
-                DB::rollBack();
-                DB::connection('central')->rollBack();
-
-                return Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404);
+                return $this->fail(Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404));
             }
 
             $isActive = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $current->is_active;
-            if (! $isActive && auth()->id() === $current->id) {
-                DB::rollBack();
-                DB::connection('central')->rollBack();
-
-                return Result::failure(error: 'No puedes desactivar tu propio usuario');
+            $isSelf = auth()->id() === $current->id;
+            if (! $isActive && $isSelf) {
+                return $this->fail(Result::failure(error: 'No puedes desactivar tu propio usuario'));
+            }
+            if ($isSelf && (int) $data['role_id'] !== (int) $current->roles->first()?->id) {
+                return $this->fail(Result::failure(error: 'No puedes cambiar tu propio rol: pídeselo a otro administrador'));
             }
 
-            $currentRoleId = $current->roles->first()?->id;
-            if (auth()->id() === $current->id && (int) $data['role_id'] !== (int) $currentRoleId) {
-                DB::rollBack();
-                DB::connection('central')->rollBack();
-
-                return Result::failure(error: 'No puedes cambiar tu propio rol: pídeselo a otro administrador');
-            }
-
-            $payload = [
-                'name' => $data['name'],
-                'email' => mb_strtolower($data['email']),
-                'is_active' => $isActive,
-            ];
+            $payload = $this->payload($data, $isActive);
             if (! empty($data['password'])) {
                 $payload['password'] = $data['password'];
             }
@@ -62,11 +48,13 @@ class UpdateUserService extends BaseService
             $user->syncRoles([$role]);
 
             if (tenancy()->initialized) {
-                $this->tenantUserEmailRepository->sync(
+                $this->userRepository->syncRoutes($user, $data['route_ids'] ?? []);
+                $this->tenantUserLoginRepository->sync(
                     (string) tenancy()->tenant->getTenantKey(),
+                    $user->id,
                     $user->email,
-                    (bool) $user->is_active,
-                    $current->email
+                    $user->phone,
+                    (bool) $user->is_active
                 );
             }
 
@@ -75,13 +63,41 @@ class UpdateUserService extends BaseService
 
             return Result::success(
                 message: self::MESSAGE_UPDATED_SUCCESS,
-                data: (new UserResource($user->load('roles')))->resolve()
+                data: (new UserResource($this->userRepository->getById($user->id)))->resolve()
             );
         } catch (\Throwable $th) {
-            DB::rollBack();
-            DB::connection('central')->rollBack();
-
-            return Result::failure(error: self::MESSAGE_UPDATED_FAILURE, message: $th->getMessage());
+            return $this->fail(Result::failure(error: self::MESSAGE_UPDATED_FAILURE, message: $th->getMessage()));
         }
+    }
+
+    private function fail(Result $result): Result
+    {
+        DB::rollBack();
+        DB::connection('central')->rollBack();
+
+        return $result;
+    }
+
+    private function payload(array $data, bool $isActive): array
+    {
+        $payload = [
+            'name' => trim($data['name']),
+            'email' => ! empty($data['email']) ? mb_strtolower($data['email']) : null,
+            'phone' => $data['phone'] ?? null,
+            'document_number' => $data['document_number'] ?? null,
+            'is_active' => $isActive,
+        ];
+
+        if (! tenancy()->initialized) {
+            return $payload;
+        }
+
+        return [
+            ...$payload,
+            'daily_base' => $data['daily_base'] ?? null,
+            'loan_limit' => $data['loan_limit'] ?? null,
+            'can_change_interest' => (bool) ($data['can_change_interest'] ?? false),
+            'require_payment_photo' => (bool) ($data['require_payment_photo'] ?? false),
+        ];
     }
 }

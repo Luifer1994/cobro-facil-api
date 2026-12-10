@@ -4,7 +4,7 @@ namespace App\Http\Modules\Users\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
-use App\Http\Modules\Tenants\Repositories\TenantUserEmailRepository;
+use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Http\Modules\Users\Resources\UserResource;
 use App\Support\Result;
@@ -15,7 +15,7 @@ class CreateUserService extends BaseService
     public function __construct(
         private UserRepository $userRepository,
         private RoleRepository $roleRepository,
-        private TenantUserEmailRepository $tenantUserEmailRepository,
+        private TenantUserLoginRepository $tenantUserLoginRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -25,20 +25,21 @@ class CreateUserService extends BaseService
 
         try {
             $user = $this->userRepository->create([
-                'name' => $data['name'],
-                'email' => mb_strtolower($data['email']),
+                ...$this->payload($data),
                 'password' => $data['password'],
-                'is_active' => $data['is_active'] ?? true,
             ]);
 
             $role = $this->roleRepository->findOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
-            // En un negocio, el correo entra al índice central para el login. En el panel central no hace falta.
+            // En un negocio, el celular y el correo entran al índice central para el login.
             if (tenancy()->initialized) {
-                $this->tenantUserEmailRepository->sync(
+                $this->userRepository->syncRoutes($user, $data['route_ids'] ?? []);
+                $this->tenantUserLoginRepository->sync(
                     (string) tenancy()->tenant->getTenantKey(),
+                    $user->id,
                     $user->email,
+                    $user->phone,
                     (bool) $user->is_active
                 );
             }
@@ -48,7 +49,7 @@ class CreateUserService extends BaseService
 
             return Result::success(
                 message: self::MESSAGE_CREATED_SUCCESS,
-                data: (new UserResource($user->load('roles')))->resolve()
+                data: (new UserResource($this->userRepository->getById($user->id)))->resolve()
             );
         } catch (\Throwable $th) {
             DB::rollBack();
@@ -56,5 +57,28 @@ class CreateUserService extends BaseService
 
             return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
         }
+    }
+
+    private function payload(array $data): array
+    {
+        $payload = [
+            'name' => trim($data['name']),
+            'email' => ! empty($data['email']) ? mb_strtolower($data['email']) : null,
+            'phone' => $data['phone'] ?? null,
+            'document_number' => $data['document_number'] ?? null,
+            'is_active' => (bool) ($data['is_active'] ?? true),
+        ];
+
+        if (! tenancy()->initialized) {
+            return $payload;
+        }
+
+        return [
+            ...$payload,
+            'daily_base' => $data['daily_base'] ?? null,
+            'loan_limit' => $data['loan_limit'] ?? null,
+            'can_change_interest' => (bool) ($data['can_change_interest'] ?? false),
+            'require_payment_photo' => (bool) ($data['require_payment_photo'] ?? false),
+        ];
     }
 }

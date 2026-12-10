@@ -34,9 +34,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return ['id', 'name', 'slug', 'document_type', 'document_number', 'email', 'phone', 'is_active'];
     }
 
-    public function userEmails(): HasMany
+    public function userLogins(): HasMany
     {
-        return $this->hasMany(TenantUserEmail::class, 'tenant_id');
+        return $this->hasMany(TenantUserLogin::class, 'tenant_id');
     }
 
     public function toLimitedArray(): array

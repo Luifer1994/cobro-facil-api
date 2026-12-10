@@ -19,7 +19,7 @@ class LoginService extends BaseService
     public function execute(array $data): Result
     {
         try {
-            $user = $this->userRepository->getByEmail($data['email']);
+            $user = $this->userRepository->getByLogin($data['login']);
 
             if (! $user || ! Hash::check($data['password'], $user->password)) {
                 return Result::failure(error: 'Credenciales incorrectas');

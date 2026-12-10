@@ -4,7 +4,7 @@ namespace App\Http\Modules\Tenants\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
-use App\Http\Modules\Tenants\Repositories\TenantUserEmailRepository;
+use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Support\Result;
 use Illuminate\Support\Str;
 
@@ -13,7 +13,7 @@ class CreateTenantService extends BaseService
     public function __construct(
         private SeedTenantAccessService $seedTenantAccessService,
         private TenantRepository $tenantRepository,
-        private TenantUserEmailRepository $tenantUserEmailRepository,
+        private TenantUserLoginRepository $tenantUserLoginRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -38,7 +38,7 @@ class CreateTenantService extends BaseService
             $seed = $this->seedTenantAccessService->execute($data);
             $user = $seed->getData();
 
-            $this->tenantUserEmailRepository->sync((string) $tenant->getTenantKey(), $user->email, true);
+            $this->tenantUserLoginRepository->sync((string) $tenant->getTenantKey(), $user->id, $user->email, $user->phone, true);
 
             return Result::success(message: 'Negocio creado', data: $tenant->toLimitedArray());
         } catch (\Throwable $th) {

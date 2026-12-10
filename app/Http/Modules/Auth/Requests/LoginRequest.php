@@ -9,9 +9,17 @@ class LoginRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            'login' => ['required', 'string', 'max:160'],
             'password' => ['required', 'string'],
             'tenant_id' => ['nullable', 'uuid'],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'login' => 'celular o correo',
+            'password' => 'contraseña',
         ];
     }
 }

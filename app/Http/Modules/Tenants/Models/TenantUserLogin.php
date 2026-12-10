@@ -5,15 +5,17 @@ namespace App\Http\Modules\Tenants\Models;
 use App\Http\Bases\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class TenantUserEmail extends BaseModel
+class TenantUserLogin extends BaseModel
 {
-    protected $table = 'tenant_user_emails';
+    protected $table = 'tenant_user_logins';
 
     protected $connection = 'central';
 
     protected $fillable = [
         'tenant_id',
+        'user_id',
         'email',
+        'phone',
         'is_active',
     ];
 

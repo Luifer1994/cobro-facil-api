@@ -10,6 +10,13 @@ namespace App\Support;
  */
 class PermissionCatalog
 {
+    public const CENTRAL_OWNER_ROLE = 'super-admin';
+
+    public const TENANT_OWNER_ROLE = 'Dueño';
+
+    /** Siempre tienen todos los permisos (los resincroniza el seeder) y no se editan. */
+    public const PROTECTED_ROLES = [self::CENTRAL_OWNER_ROLE, self::TENANT_OWNER_ROLE];
+
     public const CENTRAL = [
         ['name' => 'dashboard-view', 'group' => 'dashboard', 'label' => 'Ver inicio'],
         ['name' => 'tenants-list', 'group' => 'tenants', 'label' => 'Ver negocios'],
@@ -37,6 +44,30 @@ class PermissionCatalog
         ['name' => 'roles-show', 'group' => 'roles', 'label' => 'Ver un rol'],
         ['name' => 'roles-create', 'group' => 'roles', 'label' => 'Crear roles'],
         ['name' => 'roles-update', 'group' => 'roles', 'label' => 'Editar roles'],
+        ['name' => 'settings-show', 'group' => 'settings', 'label' => 'Ver la configuración'],
+        ['name' => 'settings-update', 'group' => 'settings', 'label' => 'Cambiar la configuración'],
+        ['name' => 'payment-methods-list', 'group' => 'payment-methods', 'label' => 'Ver medios de pago'],
+        ['name' => 'payment-methods-create', 'group' => 'payment-methods', 'label' => 'Agregar medios de pago'],
+        ['name' => 'payment-methods-update', 'group' => 'payment-methods', 'label' => 'Editar medios de pago'],
+        ['name' => 'routes-list', 'group' => 'routes', 'label' => 'Ver rutas'],
+        ['name' => 'routes-show', 'group' => 'routes', 'label' => 'Ver una ruta'],
+        ['name' => 'routes-create', 'group' => 'routes', 'label' => 'Crear rutas'],
+        ['name' => 'routes-update', 'group' => 'routes', 'label' => 'Editar rutas'],
+    ];
+
+    /**
+     * Roles con que nace cada negocio. El dueño tiene todo; los demás arrancan con estos permisos
+     * y el negocio los ajusta. Un permiso nuevo del catálogo solo se suma a los roles que lo listan.
+     */
+    public const TENANT_ROLES = [
+        'Administrador' => [
+            'dashboard-view', 'users-list', 'users-show', 'users-create', 'users-update',
+            'roles-list', 'roles-show', 'settings-show',
+            'payment-methods-list', 'payment-methods-create', 'payment-methods-update',
+            'routes-list', 'routes-show', 'routes-create', 'routes-update',
+        ],
+        'Supervisor' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'routes-list', 'routes-show'],
+        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list'],
     ];
 
     public const GROUP_LABELS = [
@@ -44,5 +75,8 @@ class PermissionCatalog
         'tenants' => 'Negocios',
         'users' => 'Usuarios',
         'roles' => 'Roles',
+        'settings' => 'Configuración',
+        'payment-methods' => 'Medios de pago',
+        'routes' => 'Rutas',
     ];
 }

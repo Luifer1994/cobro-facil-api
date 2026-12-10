@@ -3,11 +3,10 @@
 namespace Database\Seeders;
 
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
-use App\Http\Modules\Tenants\Repositories\TenantUserEmailRepository;
 use App\Http\Modules\Tenants\Services\CreateTenantService;
+use App\Http\Modules\Tenants\Services\RefreshTenantService;
 use App\Http\Modules\Tenants\Services\SeedCentralAccessService;
 use App\Http\Modules\Tenants\Services\SeedTenantAccessService;
-use App\Http\Modules\Users\Repositories\UserRepository;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -40,23 +39,23 @@ class DatabaseSeeder extends Seeder
             if (! $result->isSuccess()) {
                 throw new \RuntimeException($result->getError().' '.$result->getMessage());
             }
-
-            return;
-        }
-
-        if (! $tenant->document_number) {
-            $tenants->update($tenant->getTenantKey(), $contact);
-        }
-
-        tenancy()->initialize($tenant);
-        try {
-            if (! app(UserRepository::class)->getByEmail($email)) {
-                app(SeedTenantAccessService::class)->execute($payload);
-                app(TenantUserEmailRepository::class)->sync((string) $tenant->getTenantKey(), $email, true);
+        } else {
+            if (! $tenant->document_number) {
+                $tenants->update($tenant->getTenantKey(), $contact);
             }
-        } finally {
-            if (tenancy()->initialized ?? false) {
+
+            tenancy()->initialize($tenant);
+            try {
+                app(SeedTenantAccessService::class)->execute($payload);
+            } finally {
                 tenancy()->end();
+            }
+        }
+
+        foreach ($tenants->get() as $each) {
+            $result = app(RefreshTenantService::class)->execute($each);
+            if (! $result->isSuccess()) {
+                throw new \RuntimeException($result->getError().' '.$result->getMessage());
             }
         }
     }
