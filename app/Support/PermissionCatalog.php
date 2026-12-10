@@ -47,6 +47,7 @@ class PermissionCatalog
         ['name' => 'settings-show', 'group' => 'settings', 'label' => 'Ver la configuración'],
         ['name' => 'settings-update', 'group' => 'settings', 'label' => 'Cambiar la configuración'],
         ['name' => 'payment-methods-list', 'group' => 'payment-methods', 'label' => 'Ver medios de pago'],
+        ['name' => 'payment-methods-show', 'group' => 'payment-methods', 'label' => 'Ver un medio de pago'],
         ['name' => 'payment-methods-create', 'group' => 'payment-methods', 'label' => 'Agregar medios de pago'],
         ['name' => 'payment-methods-update', 'group' => 'payment-methods', 'label' => 'Editar medios de pago'],
         ['name' => 'routes-list', 'group' => 'routes', 'label' => 'Ver rutas'],
@@ -63,10 +64,10 @@ class PermissionCatalog
         'Administrador' => [
             'dashboard-view', 'users-list', 'users-show', 'users-create', 'users-update',
             'roles-list', 'roles-show', 'settings-show',
-            'payment-methods-list', 'payment-methods-create', 'payment-methods-update',
+            'payment-methods-list', 'payment-methods-show', 'payment-methods-create', 'payment-methods-update',
             'routes-list', 'routes-show', 'routes-create', 'routes-update',
         ],
-        'Supervisor' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'routes-list', 'routes-show'],
+        'Supervisor' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show'],
         'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list'],
     ];
 

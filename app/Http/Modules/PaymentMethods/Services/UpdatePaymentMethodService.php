@@ -16,58 +16,50 @@ class UpdatePaymentMethodService extends BaseService
 
     public function execute(string $id, array $data): Result
     {
-        $newPath = null;
+        $stored = [];
 
         try {
             $current = $this->paymentMethodRepository->getById($id);
             if (! $current) {
                 return Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404);
             }
-
-            // El efectivo siempre está activo y no lleva cuenta ni QR.
-            if ($current->isCash()) {
-                $method = $this->paymentMethodRepository->update($id, [
-                    'require_proof' => (bool) ($data['require_proof'] ?? $current->require_proof),
-                ]);
-
-                return Result::success(message: self::MESSAGE_UPDATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
+            if ($current->is_system) {
+                return Result::failure(error: 'Este medio lo crea el sistema y no se puede cambiar', code: 403);
             }
 
-            // Los interruptores del listado mandan un solo campo: lo que no llega se conserva.
-            $payload = [
-                'require_proof' => (bool) ($data['require_proof'] ?? $current->require_proof),
-                'is_active' => (bool) ($data['is_active'] ?? $current->is_active),
-            ];
-            foreach (['account_number', 'account_holder', 'breb_key'] as $field) {
+            $payload = [];
+            foreach (['account_number', 'account_holder', 'require_proof', 'is_active'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $payload[$field] = $data[$field];
                 }
             }
-            if ($current->type === PaymentMethod::OTHER && ! empty($data['name'])) {
+            if (! empty($data['name'])) {
                 $payload['name'] = trim($data['name']);
             }
 
-            $qr = $data['qr'] ?? null;
-            if ($qr instanceof UploadedFile) {
-                $newPath = $qr->store('payment-methods', 'local');
-                $payload['qr_path'] = $newPath;
-                $payload['qr_uploaded_at'] = now();
-            } elseif (! empty($data['remove_qr'])) {
-                $payload['qr_path'] = null;
-                $payload['qr_uploaded_at'] = null;
+            foreach (PaymentMethod::IMAGES as $field => $column) {
+                $file = $data[$field] ?? null;
+                if ($file instanceof UploadedFile) {
+                    $stored[] = $payload[$column] = $file->store('payment-methods', 'local');
+                    $payload[$field.'_uploaded_at'] = now();
+                } elseif (! empty($data['remove_'.$field])) {
+                    $payload[$column] = null;
+                    $payload[$field.'_uploaded_at'] = null;
+                }
             }
 
             $method = $this->paymentMethodRepository->update($id, $payload);
 
-            if ($current->qr_path && $current->qr_path !== $method->qr_path) {
-                Storage::disk('local')->delete($current->qr_path);
-            }
+            $replaced = collect(PaymentMethod::IMAGES)
+                ->filter(fn ($column) => $current->{$column} && $current->{$column} !== $method->{$column})
+                ->map(fn ($column) => $current->{$column})
+                ->values()
+                ->all();
+            Storage::disk('local')->delete($replaced);
 
             return Result::success(message: self::MESSAGE_UPDATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {
-            if ($newPath) {
-                Storage::disk('local')->delete($newPath);
-            }
+            Storage::disk('local')->delete($stored);
 
             return Result::failure(error: self::MESSAGE_UPDATED_FAILURE, message: $th->getMessage());
         }

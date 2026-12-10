@@ -4,7 +4,7 @@ namespace App\Http\Modules\PaymentMethods\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class PaymentMethodRepository extends BaseRepository
 {
@@ -13,14 +13,19 @@ class PaymentMethodRepository extends BaseRepository
         parent::__construct($paymentMethod);
     }
 
-    /** Son pocos: sin paginar. El efectivo va primero. */
-    public function getAll(?bool $active = null): Collection
+    /** Los del sistema (el efectivo) van primero. */
+    public function getAll(int $limit, ?string $search, ?bool $active = null): LengthAwarePaginator
     {
         return $this->paymentMethod->newQuery()
+            ->when($search, fn ($query) => $query->where(fn ($inner) => $inner
+                ->where('name', 'ilike', "%{$search}%")
+                ->orWhere('account_number', 'ilike', "%{$search}%")
+                ->orWhere('account_holder', 'ilike', "%{$search}%")))
             ->when($active !== null, fn ($query) => $query->where('is_active', $active))
+            ->orderByDesc('is_system')
             ->orderBy('sort')
             ->orderBy('name')
-            ->get();
+            ->paginate($limit);
     }
 
     public function getById(string $id): ?PaymentMethod
@@ -31,8 +36,8 @@ class PaymentMethodRepository extends BaseRepository
     public function ensureCash(): PaymentMethod
     {
         return $this->paymentMethod->newQuery()->firstOrCreate(
-            ['type' => PaymentMethod::CASH],
-            ['name' => PaymentMethod::TYPES[PaymentMethod::CASH], 'sort' => 0, 'is_active' => true]
+            ['is_system' => true, 'name' => PaymentMethod::CASH_NAME],
+            ['sort' => 0, 'is_active' => true]
         );
     }
 

@@ -6,28 +6,23 @@ use App\Http\Bases\BaseModel;
 
 class PaymentMethod extends BaseModel
 {
-    public const CASH = 'cash';
+    public const CASH_NAME = 'Efectivo';
 
-    public const OTHER = 'other';
-
-    /** Tipo → nombre que ve el cliente. "Otro banco" lleva el nombre que escriba el negocio. */
-    public const TYPES = [
-        self::CASH => 'Efectivo',
-        'nequi' => 'Nequi',
-        'bancolombia' => 'Bancolombia',
-        'daviplata' => 'Daviplata',
-        'breb' => 'Bre-B',
-        self::OTHER => 'Otro banco',
+    /** Imágenes que puede llevar un medio: campo del request → columna. */
+    public const IMAGES = [
+        'logo' => 'logo_path',
+        'qr' => 'qr_path',
     ];
 
     protected $table = 'payment_methods';
 
     protected $fillable = [
-        'type',
         'name',
+        'is_system',
         'account_number',
         'account_holder',
-        'breb_key',
+        'logo_path',
+        'logo_uploaded_at',
         'qr_path',
         'qr_uploaded_at',
         'require_proof',
@@ -36,14 +31,11 @@ class PaymentMethod extends BaseModel
     ];
 
     protected $casts = [
+        'is_system' => 'boolean',
+        'logo_uploaded_at' => 'datetime',
         'qr_uploaded_at' => 'datetime',
         'require_proof' => 'boolean',
         'is_active' => 'boolean',
         'sort' => 'integer',
     ];
-
-    public function isCash(): bool
-    {
-        return $this->type === self::CASH;
-    }
 }

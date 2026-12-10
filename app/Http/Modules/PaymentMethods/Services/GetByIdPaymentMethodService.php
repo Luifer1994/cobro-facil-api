@@ -4,11 +4,10 @@ namespace App\Http\Modules\PaymentMethods\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
+use App\Http\Modules\PaymentMethods\Resources\PaymentMethodResource;
 use App\Support\Result;
-use Illuminate\Support\Facades\Storage;
 
-/** Ruta absoluta de la imagen del QR (privada: la pide la app con el token). */
-class GetPaymentMethodQrService extends BaseService
+class GetByIdPaymentMethodService extends BaseService
 {
     public function __construct(private PaymentMethodRepository $paymentMethodRepository) {}
 
@@ -16,13 +15,11 @@ class GetPaymentMethodQrService extends BaseService
     {
         try {
             $method = $this->paymentMethodRepository->getById($id);
-            $disk = Storage::disk('local');
-
-            if (! $method?->qr_path || ! $disk->exists($method->qr_path)) {
-                return Result::failure(error: 'Este medio de pago no tiene QR', code: 404);
+            if (! $method) {
+                return Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404);
             }
 
-            return Result::success(data: $disk->path($method->qr_path));
+            return Result::success(message: self::MESSAGE_GET_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_GET_FAILURE, message: $th->getMessage());
         }

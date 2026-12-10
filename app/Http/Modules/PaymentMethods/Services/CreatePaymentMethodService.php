@@ -16,31 +16,33 @@ class CreatePaymentMethodService extends BaseService
 
     public function execute(array $data): Result
     {
-        $qrPath = null;
+        $stored = [];
 
         try {
-            $qr = $data['qr'] ?? null;
-            // El disco local ya queda dentro de la carpeta del negocio (tenancy de archivos).
-            $qrPath = $qr instanceof UploadedFile ? $qr->store('payment-methods', 'local') : null;
-
-            $method = $this->paymentMethodRepository->create([
-                'type' => $data['type'],
-                'name' => $data['type'] === PaymentMethod::OTHER ? trim($data['name']) : PaymentMethod::TYPES[$data['type']],
+            $payload = [
+                'name' => trim($data['name']),
+                'is_system' => false,
                 'account_number' => $data['account_number'] ?? null,
                 'account_holder' => $data['account_holder'] ?? null,
-                'breb_key' => $data['breb_key'] ?? null,
-                'qr_path' => $qrPath,
-                'qr_uploaded_at' => $qrPath ? now() : null,
                 'require_proof' => (bool) ($data['require_proof'] ?? false),
                 'is_active' => (bool) ($data['is_active'] ?? true),
                 'sort' => $this->paymentMethodRepository->nextSort(),
-            ]);
+            ];
+
+            // El disco local ya queda dentro de la carpeta del negocio (tenancy de archivos).
+            foreach (PaymentMethod::IMAGES as $field => $column) {
+                $file = $data[$field] ?? null;
+                if ($file instanceof UploadedFile) {
+                    $stored[] = $payload[$column] = $file->store('payment-methods', 'local');
+                    $payload[$field.'_uploaded_at'] = now();
+                }
+            }
+
+            $method = $this->paymentMethodRepository->create($payload);
 
             return Result::success(message: self::MESSAGE_CREATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {
-            if ($qrPath) {
-                Storage::disk('local')->delete($qrPath);
-            }
+            Storage::disk('local')->delete($stored);
 
             return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
         }

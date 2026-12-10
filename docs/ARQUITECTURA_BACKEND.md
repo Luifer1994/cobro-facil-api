@@ -108,7 +108,8 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - Una base por negocio, con prefijo `tenant_`.
 - `Tenant` y `tenant_user_logins` viven en la conexión `central`. `tenant_user_logins` es el índice que dice en qué negocios existe un celular o un correo.
 - Se entra con celular o correo en el mismo campo (`login`). `App\Support\LoginIdentifier` lo resuelve: 10 dígitos (con o sin +57) es celular; lo demás, correo. En un negocio el celular es obligatorio y el correo opcional; en el panel central, correo.
-- Los archivos de un negocio (QR de los medios de pago) van al disco `local`, que tenancy aísla en `storage/tenant{id}/`. Nunca son públicos: se sirven por una ruta con permiso.
+- Un registro que crea el sistema al dar de alta el negocio (el medio de pago "Efectivo") lleva `is_system = true`: no se edita ni se apaga. El service de editar responde 403 y la app oculta el botón de editar y muestra "Del sistema". Lo demás lo arma cada negocio: no hay catálogos fijos de bancos.
+- Los archivos de un negocio (logo y QR de los medios de pago) van al disco `local`, que tenancy aísla en `storage/tenant{id}/`. Nunca son públicos: se sirven por una ruta con permiso.
 - `php artisan tenants:refresh` pone al día permisos, roles, configuración inicial e índice de accesos de todos los negocios. El `DatabaseSeeder` hace lo mismo, así que corre en cada arranque del contenedor (`migrate`, `tenants:migrate`, `db:seed`).
 - Manda el claim `tenant_id` del JWT. Si no viene, se usa `X-Tenant-ID`.
 - `tenancy()->end()` al terminar, para vaciar la caché de permisos de Spatie.

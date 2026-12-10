@@ -14,13 +14,16 @@ class GetAllPaymentMethodService extends BaseService
     public function execute(array $data): Result
     {
         try {
-            $this->paymentMethodRepository->ensureCash();
-            $methods = $this->paymentMethodRepository->getAll(isset($data['active']) ? (bool) $data['active'] : null);
-
-            return Result::success(
-                message: self::MESSAGE_GETS_SUCCESS,
-                data: $methods->map(fn ($method) => (new PaymentMethodResource($method))->resolve())->values()
+            $methods = $this->paymentMethodRepository->getAll(
+                (int) ($data['limit'] ?? 10),
+                $data['search'] ?? null,
+                isset($data['active']) ? (bool) $data['active'] : null,
             );
+            $methods->setCollection(
+                $methods->getCollection()->map(fn ($method) => (new PaymentMethodResource($method))->resolve())
+            );
+
+            return Result::success(data: $methods, message: self::MESSAGE_GETS_SUCCESS);
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_GETS_FAILURE, message: $th->getMessage());
         }
