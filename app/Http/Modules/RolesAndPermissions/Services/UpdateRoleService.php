@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Modules\RolesAndPermissions\Services;
+
+use App\Http\Bases\BaseService;
+use App\Http\Modules\RolesAndPermissions\Repositories\PermissionRepository;
+use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
+use App\Http\Modules\RolesAndPermissions\Resources\RoleResource;
+use App\Support\Result;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
+
+class UpdateRoleService extends BaseService
+{
+    public function __construct(
+        private RoleRepository $roleRepository,
+        private PermissionRepository $permissionRepository,
+    ) {}
+
+    public function execute(string $id, array $data): Result
+    {
+        DB::beginTransaction();
+
+        try {
+            $current = $this->roleRepository->getById($id);
+            if (! $current) {
+                DB::rollBack();
+
+                return Result::failure(error: self::MESSAGE_NOT_FOUND, message: self::MESSAGE_NOT_FOUND_FAILURE, code: 404);
+            }
+
+            if ($current->name === 'super-admin') {
+                DB::rollBack();
+
+                return Result::failure(error: 'El rol super-admin no se edita desde aquí');
+            }
+
+            $role = $this->roleRepository->update($id, ['name' => $data['name']]);
+            $role->syncPermissions($this->permissionRepository->getByIds($data['permission_ids']));
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+            DB::commit();
+
+            return Result::success(message: self::MESSAGE_UPDATED_SUCCESS, data: (new RoleResource($role->load('permissions')))->resolve());
+        } catch (\Throwable $th) {
+            DB::rollBack();
+
+            return Result::failure(error: self::MESSAGE_UPDATED_FAILURE, message: $th->getMessage());
+        }
+    }
+}

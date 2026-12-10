@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Http\Modules\Tenants\Services\CreateTenantService;
+use Illuminate\Console\Command;
+
+class CreateTenantCommand extends Command
+{
+    protected $signature = 'tenant:create {name} {email} {password} {--slug=}';
+
+    protected $description = 'Crea un negocio, su base y el primer administrador';
+
+    public function handle(CreateTenantService $createTenantService): int
+    {
+        $result = $createTenantService->execute([
+            'name' => $this->argument('name'),
+            'slug' => $this->option('slug') ?: $this->argument('name'),
+            'email' => $this->argument('email'),
+            'password' => $this->argument('password'),
+            'admin_name' => $this->argument('name'),
+        ]);
+
+        if (! $result->isSuccess()) {
+            $this->error($result->getError().($result->getMessage() ? ': '.$result->getMessage() : ''));
+
+            return self::FAILURE;
+        }
+
+        $tenant = $result->getData();
+        $this->info("Negocio {$tenant['name']} ({$tenant['id']}) listo.");
+
+        return self::SUCCESS;
+    }
+}
