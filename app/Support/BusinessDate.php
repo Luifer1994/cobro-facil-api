@@ -13,4 +13,12 @@ class BusinessDate
     {
         return CarbonImmutable::now(self::TIMEZONE)->toDateString();
     }
+
+    /** Inicio y fin de un día del negocio en UTC, para filtrar marcas de tiempo (`recorded_at`). */
+    public static function range(string $date): array
+    {
+        $day = CarbonImmutable::parse($date, self::TIMEZONE);
+
+        return [$day->startOfDay()->utc()->toDateTimeString(), $day->endOfDay()->utc()->toDateTimeString()];
+    }
 }

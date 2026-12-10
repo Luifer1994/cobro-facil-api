@@ -68,6 +68,10 @@ class PermissionCatalog
         // Aprueba lo que pasa el tope por préstamo de quien presta; con este permiso el propio tope no aplica.
         ['name' => 'loans-approve', 'group' => 'loans', 'label' => 'Aprobar créditos sobre el tope'],
         ['name' => 'loans-charges-edit', 'group' => 'loans', 'label' => 'Cambiar o quitar los cargos de un crédito'],
+        // Cobrar: la ruta del día, registrar pagos y "no pagó". Ver pagos es el listado con fotos y medios.
+        ['name' => 'payments-create', 'group' => 'payments', 'label' => 'Cobrar'],
+        ['name' => 'payments-list', 'group' => 'payments', 'label' => 'Ver pagos'],
+        ['name' => 'payments-void', 'group' => 'payments', 'label' => 'Anular pagos'],
     ];
 
     /**
@@ -82,13 +86,15 @@ class PermissionCatalog
             'routes-list', 'routes-show', 'routes-create', 'routes-update', 'routes-all-access',
             'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
             'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve', 'loans-charges-edit',
+            'payments-create', 'payments-list', 'payments-void',
         ],
         'Supervisor' => [
             'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',
             'clients-list', 'clients-show', 'clients-block', 'loans-list', 'loans-show', 'loans-approve',
+            'payments-list', 'payments-void',
         ],
         'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update',
-            'loans-list', 'loans-show', 'loans-create', 'loans-renew',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'payments-create', 'payments-list',
         ],
     ];
 
@@ -102,5 +108,6 @@ class PermissionCatalog
         'routes' => 'Rutas',
         'clients' => 'Clientes',
         'loans' => 'Créditos',
+        'payments' => 'Cobros',
     ];
 }

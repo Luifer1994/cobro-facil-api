@@ -81,7 +81,7 @@ class LoanRepository extends BaseRepository
     {
         return $this->loan->newQuery()
             ->with([
-                'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked',
+                'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked,latitude,longitude',
                 'route:id,name,color',
                 'installments',
                 'charges',
@@ -93,6 +93,20 @@ class LoanRepository extends BaseRepository
             ])
             ->where('id', $id)
             ->first();
+    }
+
+    /**
+     * Los créditos activos de la ruta con el cliente (casa y pin) y sus cuotas: la ruta del día sale de aquí.
+     * `alsoIds`: los que se cobraron hoy y ya quedaron pagados, para que sigan en la lista como visitados.
+     */
+    public function getActiveForDay(string $routeId, array $alsoIds = []): Collection
+    {
+        return $this->loan->newQuery()
+            ->with(['client:id,name,document_number,phone,photo_url,address,neighborhood,latitude,longitude', 'installments'])
+            ->where('collection_route_id', $routeId)
+            ->where(fn ($query) => $query->where('status', Loan::STATUS_ACTIVE)
+                ->when($alsoIds !== [], fn ($inner) => $inner->orWhereIn('id', $alsoIds)))
+            ->get();
     }
 
     /** Todos los créditos del cliente, en cualquier ruta: así se ve si ya debe en otra. */
