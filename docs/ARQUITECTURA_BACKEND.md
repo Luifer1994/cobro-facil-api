@@ -154,6 +154,7 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - Anular (`payments-void`) pide motivo y devuelve lo abonado a las cuotas; un crédito pagado vuelve a activo. No se borra nada.
 - `payments/day` arma la ruta del día: pendientes (vencido + hoy, ordenados por atraso y distancia si llega la ubicación) y hechos (pagó o no pagó). `payments/context/{loanId}` trae crédito con cuotas, configuración, medios y motivos de "no pagó".
 - Permisos: `payments-create` (cobrar), `payments-list`, `payments-void`. El recibo (`payments/show`) sirve con cualquiera de los dos primeros; los pagos de un crédito, con `payments-list` o `loans-show`.
+- Datos de prueba (nunca en producción): `php artisan tenants:demo {negocio} --clients=200 [--route=nombre] [--fresh]` crea clientes con cédula `1099…` y créditos con historia de pagos (al día, atrasado, mora, abonos, cobrado hoy, no pagó, semanal, por aprobar, pagados). `--fresh` borra antes los anteriores. Vive en `database/seeders/DemoCollectionSeeder.php`.
 
 ### Sesión al día y tiempo real
 
