@@ -25,13 +25,13 @@ class DemoCollectionSeeder extends Seeder
 {
     public const DOCUMENT_PREFIX = '1099';
 
-    private const CENTER = [8.7479, -75.8814];
+    private const CENTER = [9.7914, -74.7836];
 
     private const FIRST = ['María', 'José', 'Luis', 'Ana', 'Carlos', 'Luz', 'Jorge', 'Marta', 'Andrés', 'Diana', 'Pedro', 'Yolanda', 'Juan', 'Sandra', 'Óscar', 'Claudia', 'Wilmer', 'Patricia', 'Édgar', 'Rosa', 'Fabián', 'Gloria', 'Hernán', 'Liliana', 'Jairo', 'Nubia', 'Alexis', 'Dayana', 'Rafael', 'Yésica', 'Néstor', 'Paola', 'Julián', 'Adriana', 'Germán', 'Leidy', 'Ramiro', 'Ángela', 'Camilo', 'Milena'];
 
     private const LAST = ['Pérez', 'Gómez', 'Rodríguez', 'Martínez', 'López', 'Hernández', 'García', 'Díaz', 'Torres', 'Ramírez', 'Castro', 'Vargas', 'Rojas', 'Morales', 'Ortiz', 'Jiménez', 'Ruiz', 'Álvarez', 'Mendoza', 'Suárez', 'Cárdenas', 'Mercado', 'Petro', 'Arrieta', 'Banda', 'Doria', 'Polo', 'Sierra', 'Lozano', 'Montes', 'Padilla', 'Contreras'];
 
-    private const HOODS = ['La Granja', 'El Recreo', 'Mocarí', 'Cantaclaro', 'La Pradera', 'Villa Margarita', 'El Dorado', 'Rancho Grande', 'P5', 'Los Colores', 'Sucre', 'Canta Claro', 'La Castellana', 'Santa Fe', 'El Edén'];
+    private const HOODS = ['Centro', 'El Carmen', 'San Rafael', 'Las Flores', 'Villa Ligia', 'El Prado', 'La Esperanza', 'Altos del Río', 'Pueblo Nuevo', 'San José', 'Brisas del Magdalena', 'Los Almendros', 'El Bosque', '20 de Julio', 'Kennedy'];
 
     private const JOBS = ['Tienda', 'Venta de minutos', 'Mototaxi', 'Peluquería', 'Venta de frutas', 'Modista', 'Ferretería', 'Comidas rápidas', 'Taller de motos', 'Venta de ropa', 'Panadería', 'Miscelánea', 'Fritos', 'Lavandería', 'Droguería'];
 
@@ -79,20 +79,23 @@ class DemoCollectionSeeder extends Seeder
         return $this->counts;
     }
 
-    /** Borra lo que creó este seeder (clientes 1099…, sus créditos, pagos y visitas). */
+    /**
+     * Borra lo que creó este seeder (clientes 1099…, sus créditos, pagos y visitas). Pagos, visitas, créditos y
+     * clientes se borran por el modelo para que el celular sin conexión se entere (`sync_deletions`).
+     */
     public static function wipe(): int
     {
         $clientIds = Client::query()->where('document_number', 'like', self::DOCUMENT_PREFIX.'%')->pluck('id');
         DB::transaction(function () use ($clientIds) {
             $loanIds = Loan::query()->whereIn('client_id', $clientIds)->pluck('id');
             DB::table('payment_allocations')->whereIn('payment_id', Payment::query()->whereIn('loan_id', $loanIds)->select('id'))->delete();
-            Payment::query()->whereIn('loan_id', $loanIds)->delete();
-            CollectionVisit::query()->whereIn('loan_id', $loanIds)->delete();
+            Payment::query()->whereIn('loan_id', $loanIds)->lazyById()->each->delete();
+            CollectionVisit::query()->whereIn('loan_id', $loanIds)->lazyById()->each->delete();
             foreach (['loan_installments', 'loan_charges', 'loan_disbursements'] as $table) {
                 DB::table($table)->whereIn('loan_id', $loanIds)->delete();
             }
-            Loan::query()->whereIn('id', $loanIds)->delete();
-            Client::query()->whereIn('id', $clientIds)->delete();
+            Loan::query()->whereIn('id', $loanIds)->lazyById()->each->delete();
+            Client::query()->whereIn('id', $clientIds)->lazyById()->each->delete();
         });
 
         return $clientIds->count();
