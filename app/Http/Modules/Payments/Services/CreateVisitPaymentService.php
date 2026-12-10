@@ -7,6 +7,8 @@ use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Payments\Models\CollectionVisit;
 use App\Http\Modules\Payments\Repositories\PaymentRepository;
+use App\Http\Modules\Payments\Repositories\VisitNoteRepository;
+use App\Support\DeviceTime;
 use App\Support\PaymentAllocator;
 use App\Support\Result;
 use Illuminate\Support\Str;
@@ -17,6 +19,7 @@ class CreateVisitPaymentService extends BaseService
     public function __construct(
         private PaymentRepository $paymentRepository,
         private LoanRepository $loanRepository,
+        private VisitNoteRepository $visitNoteRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -48,8 +51,12 @@ class CreateVisitPaymentService extends BaseService
                 'longitude' => $longitude,
                 'distance_meters' => PaymentAllocator::distance($latitude, $longitude, $loan->client->latitude, $loan->client->longitude),
                 'visited_by' => auth()->id(),
-                'recorded_at' => now(),
+                'recorded_at' => DeviceTime::accept($data['recorded_at'] ?? null),
             ]);
+
+            if (! empty($data['visit_note_id'])) {
+                $this->visitNoteRepository->countUse($data['visit_note_id']);
+            }
 
             return Result::success(message: 'Visita guardada: '.mb_strtolower(CollectionVisit::REASONS[$visit->reason]).'.', data: ['id' => $visit->id]);
         } catch (\Throwable $th) {

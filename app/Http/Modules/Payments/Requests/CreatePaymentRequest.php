@@ -19,6 +19,8 @@ class CreatePaymentRequest extends BaseFormRequest
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'location_accuracy' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:255'],
+            // Hora real del cobro en el celular (DeviceTime decide si se acepta).
+            'recorded_at' => ['nullable', 'date'],
         ];
     }
 

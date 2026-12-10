@@ -9,6 +9,7 @@ use App\Http\Modules\Clients\Resources\ClientResource;
 use App\Support\Result;
 use Illuminate\Http\UploadedFile;
 
+/** Registra un cliente. El id lo puede mandar el celular (sin señal): si ya llegó, devuelve ese cliente. */
 class CreateClientService extends BaseService
 {
     private const FIELDS = [
@@ -23,10 +24,17 @@ class CreateClientService extends BaseService
         $uploaded = [];
 
         try {
+            if (! empty($data['id']) && ($existing = $this->clientRepository->getById($data['id']))) {
+                return Result::success(message: 'Este cliente ya estaba registrado.', data: (new ClientResource($existing))->resolve());
+            }
+
             $payload = array_intersect_key($data, array_flip(self::FIELDS));
             $payload['name'] = trim($data['name']);
             $payload['is_blocked'] = (bool) ($data['is_blocked'] ?? false);
             $payload['created_by'] = auth()->id();
+            if (! empty($data['id'])) {
+                $payload['id'] = $data['id'];
+            }
 
             foreach (Client::PHOTOS as $field) {
                 $file = $data[$field] ?? null;

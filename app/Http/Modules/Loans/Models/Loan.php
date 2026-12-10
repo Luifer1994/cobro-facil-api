@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Loans\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
 use App\Http\Modules\Users\Models\User;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Loan extends BaseModel
 {
+    use Syncable;
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_ACTIVE = 'active';
@@ -38,6 +41,7 @@ class Loan extends BaseModel
     protected $table = 'loans';
 
     protected $fillable = [
+        'id',
         'client_id',
         'collection_route_id',
         'status',

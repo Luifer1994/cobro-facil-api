@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Modules\Expenses\Repositories;
+
+use App\Http\Bases\BaseRepository;
+use App\Http\Modules\Expenses\Models\ExpenseCategory;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
+
+class ExpenseCategoryRepository extends BaseRepository
+{
+    public function __construct(protected ExpenseCategory $category)
+    {
+        parent::__construct($category);
+    }
+
+    public function getById(string $id): ?ExpenseCategory
+    {
+        return $this->category->newQuery()->where('id', $id)->first();
+    }
+
+    /** Todas, en el orden del negocio. La primera vez crea las de siempre. */
+    public function getAll(bool $onlyActive = false): Collection
+    {
+        $this->ensureDefaults();
+
+        return $this->category->newQuery()
+            ->when($onlyActive, fn ($query) => $query->where('is_active', true))
+            ->orderBy('sort')
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function nextSort(): int
+    {
+        return (int) $this->category->newQuery()->max('sort') + 1;
+    }
+
+    public function nameTaken(string $name, ?string $exceptId = null): bool
+    {
+        return $this->category->newQuery()
+            ->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->exists();
+    }
+
+    public function ensureDefaults(): void
+    {
+        if ($this->category->newQuery()->exists()) {
+            return;
+        }
+        foreach (ExpenseCategory::DEFAULTS as $sort => $attributes) {
+            $this->category->newQuery()->create([...$attributes, 'id' => (string) Str::uuid7(), 'sort' => $sort, 'is_active' => true]);
+        }
+    }
+}

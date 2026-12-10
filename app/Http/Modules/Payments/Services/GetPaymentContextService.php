@@ -8,6 +8,8 @@ use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Loans\Resources\LoanResource;
 use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\Payments\Models\CollectionVisit;
+use App\Http\Modules\Payments\Repositories\VisitNoteRepository;
+use App\Http\Modules\Payments\Resources\VisitNoteResource;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Support\Result;
 
@@ -18,6 +20,7 @@ class GetPaymentContextService extends BaseService
         private LoanRepository $loanRepository,
         private PaymentMethodRepository $paymentMethodRepository,
         private BusinessSettingRepository $businessSettingRepository,
+        private VisitNoteRepository $visitNoteRepository,
     ) {}
 
     public function execute(string $loanId): Result
@@ -48,6 +51,7 @@ class GetPaymentContextService extends BaseService
                     'logo_url' => $method->logo_url,
                 ])->values(),
                 'no_pay_reasons' => collect(CollectionVisit::REASONS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
+                'quick_notes' => $this->visitNoteRepository->getActive()->map(fn ($note) => (new VisitNoteResource($note))->resolve())->values(),
             ]);
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_GET_FAILURE, message: $th->getMessage());

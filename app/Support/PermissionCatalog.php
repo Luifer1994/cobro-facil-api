@@ -72,6 +72,13 @@ class PermissionCatalog
         ['name' => 'payments-create', 'group' => 'payments', 'label' => 'Cobrar'],
         ['name' => 'payments-list', 'group' => 'payments', 'label' => 'Ver pagos'],
         ['name' => 'payments-void', 'group' => 'payments', 'label' => 'Anular pagos'],
+        // Gastos de la ruta (gasolina, comida…): registrar, ver los de la ruta, anular y manejar categorías y topes.
+        ['name' => 'expenses-create', 'group' => 'expenses', 'label' => 'Registrar gastos'],
+        ['name' => 'expenses-list', 'group' => 'expenses', 'label' => 'Ver gastos'],
+        ['name' => 'expenses-void', 'group' => 'expenses', 'label' => 'Anular gastos'],
+        ['name' => 'expense-categories-manage', 'group' => 'expenses', 'label' => 'Categorías y topes de gastos'],
+        // Mapa en vivo: dónde va cada cobrador y su rastro del día.
+        ['name' => 'routes-live', 'group' => 'routes', 'label' => 'Ver el mapa en vivo'],
     ];
 
     /**
@@ -87,14 +94,15 @@ class PermissionCatalog
             'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
             'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve', 'loans-charges-edit',
             'payments-create', 'payments-list', 'payments-void',
+            'expenses-create', 'expenses-list', 'expenses-void', 'expense-categories-manage', 'routes-live',
         ],
         'Supervisor' => [
             'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',
             'clients-list', 'clients-show', 'clients-block', 'loans-list', 'loans-show', 'loans-approve',
-            'payments-list', 'payments-void',
+            'payments-list', 'payments-void', 'expenses-list', 'expenses-void', 'routes-live',
         ],
         'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update',
-            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'payments-create', 'payments-list',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'payments-create', 'payments-list', 'expenses-create',
         ],
     ];
 
@@ -109,5 +117,6 @@ class PermissionCatalog
         'clients' => 'Clientes',
         'loans' => 'Créditos',
         'payments' => 'Cobros',
+        'expenses' => 'Gastos',
     ];
 }

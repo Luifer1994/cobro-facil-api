@@ -4,11 +4,13 @@ namespace App\Http\Modules\Payments\Controllers;
 
 use App\Http\Bases\BaseController;
 use App\Http\Modules\Payments\Requests\CreatePaymentRequest;
+use App\Http\Modules\Payments\Requests\CreateVisitNoteRequest;
 use App\Http\Modules\Payments\Requests\CreateVisitPaymentRequest;
 use App\Http\Modules\Payments\Requests\GetAllPaymentRequest;
 use App\Http\Modules\Payments\Requests\GetDayPaymentRequest;
 use App\Http\Modules\Payments\Requests\VoidPaymentRequest;
 use App\Http\Modules\Payments\Services\CreatePaymentService;
+use App\Http\Modules\Payments\Services\CreateVisitNoteService;
 use App\Http\Modules\Payments\Services\CreateVisitPaymentService;
 use App\Http\Modules\Payments\Services\GetAllPaymentService;
 use App\Http\Modules\Payments\Services\GetByIdPaymentService;
@@ -16,6 +18,7 @@ use App\Http\Modules\Payments\Services\GetByLoanPaymentService;
 use App\Http\Modules\Payments\Services\GetDayPaymentService;
 use App\Http\Modules\Payments\Services\GetPaymentContextService;
 use App\Http\Modules\Payments\Services\GetPaymentSummaryService;
+use App\Http\Modules\Payments\Services\GetVisitNotesService;
 use App\Http\Modules\Payments\Services\VoidPaymentService;
 use Illuminate\Http\JsonResponse;
 
@@ -31,6 +34,8 @@ class PaymentController extends BaseController
         protected CreatePaymentService $createPaymentService,
         protected CreateVisitPaymentService $createVisitPaymentService,
         protected VoidPaymentService $voidPaymentService,
+        protected GetVisitNotesService $getVisitNotesService,
+        protected CreateVisitNoteService $createVisitNoteService,
     ) {}
 
     public function day(GetDayPaymentRequest $request): JsonResponse
@@ -76,5 +81,15 @@ class PaymentController extends BaseController
     public function void(VoidPaymentRequest $request, string $id): JsonResponse
     {
         return $this->response($this->voidPaymentService->execute($id, $request->validated()));
+    }
+
+    public function visitNotes(): JsonResponse
+    {
+        return $this->response($this->getVisitNotesService->execute());
+    }
+
+    public function storeVisitNote(CreateVisitNoteRequest $request): JsonResponse
+    {
+        return $this->response($this->createVisitNoteService->execute($request->validated()));
     }
 }

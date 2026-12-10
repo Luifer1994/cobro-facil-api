@@ -11,6 +11,7 @@ use App\Http\Modules\Payments\Repositories\PaymentRepository;
 use App\Http\Modules\Payments\Resources\PaymentResource;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Support\BusinessDate;
+use App\Support\DeviceTime;
 use App\Support\Money;
 use App\Support\PaymentAllocator;
 use App\Support\Result;
@@ -50,7 +51,9 @@ class CreatePaymentService extends BaseService
                 return Result::failure(error: 'Ese medio de pago no está activo.', code: 422);
             }
 
-            $today = BusinessDate::today();
+            // Un cobro hecho sin señal ayer se reparte como de ayer.
+            $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
+            $today = BusinessDate::of($recordedAt);
             $settings = $this->businessSettingRepository->current();
             $balance = $loan->statusOn($today, $settings->overdue_after)['balance'];
             $amount = (int) $data['amount'];
@@ -89,7 +92,7 @@ class CreatePaymentService extends BaseService
                 'distance_meters' => PaymentAllocator::distance($latitude, $longitude, $loan->client->latitude, $loan->client->longitude),
                 'note' => isset($data['note']) ? trim($data['note']) : null,
                 'collected_by' => auth()->id(),
-                'recorded_at' => now(),
+                'recorded_at' => $recordedAt,
             ], $allocations);
 
             return Result::success(

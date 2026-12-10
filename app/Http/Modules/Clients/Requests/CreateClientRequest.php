@@ -13,6 +13,8 @@ class CreateClientRequest extends BaseFormRequest
     {
         $photo = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'];
         $rules = [
+            // Lo genera el celular al registrar sin señal: si llega dos veces no se repite.
+            'id' => ['nullable', 'uuid'],
             'document_number' => ['required', 'regex:/^\d{5,10}$/', Rule::unique(Client::class, 'document_number')->ignore($this->route('id'))],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'digits:10'],

@@ -17,6 +17,9 @@ class CreateVisitPaymentRequest extends BaseFormRequest
             'note' => ['nullable', 'string', 'max:255', 'required_if:reason,other'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'recorded_at' => ['nullable', 'date'],
+            // La nota rápida que tocó (cuenta su uso para ordenarlas).
+            'visit_note_id' => ['nullable', 'uuid'],
         ];
     }
 

@@ -13,6 +13,8 @@ class RenewLoanRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
+            // Lo pone el celular (crédito hecho sin señal): si llega dos veces no se repite.
+            'id' => ['nullable', 'uuid'],
             'amount' => ['required', 'integer', 'min:1000', 'max:9999999999'],
             'interest_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'installments_count' => ['required', 'integer', 'min:1', 'max:366'],

@@ -3,9 +3,12 @@
 namespace App\Http\Modules\PaymentMethods\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 
 class PaymentMethod extends BaseModel
 {
+    use Syncable;
+
     public const CASH_NAME = 'Efectivo';
 
     /** Imágenes que puede llevar un medio: campo del request → ancho máximo y calidad al optimizar. */

@@ -3,12 +3,15 @@
 namespace App\Http\Modules\Payments\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 use App\Http\Modules\Users\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Visita sin pago ("no pagó") con su motivo. */
 class CollectionVisit extends BaseModel
 {
+    use Syncable;
+
     public const REASONS = [
         'no_money' => 'No tenía plata',
         'not_home' => 'No estaba en la casa',

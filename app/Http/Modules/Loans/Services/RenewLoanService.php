@@ -24,6 +24,10 @@ class RenewLoanService extends BaseService
     public function execute(string $id, array $data): Result
     {
         try {
+            if (! empty($data['id']) && ($existing = $this->loanRepository->getById($data['id']))) {
+                return Result::success(message: 'Esta renovación ya estaba registrada.', data: ['id' => $existing->id, 'code' => $existing->code(), 'status' => $existing->status]);
+            }
+
             $previous = $this->loanRepository->getById($id);
             if (! $previous || $previous->collection_route_id !== app('active_route_id')) {
                 return Result::failure(error: 'No encontramos este crédito en la ruta en la que trabajas.', code: 404);
@@ -47,7 +51,7 @@ class RenewLoanService extends BaseService
 
             ['attributes' => $attributes, 'needs_approval' => $needsApproval] = $prepared->getData();
             $loan = $this->loanRepository->createWithInstallments(
-                [...$attributes, 'created_by' => auth()->id()],
+                [...$attributes, ...$this->deviceId($data), 'created_by' => auth()->id()],
                 $prepared->getData(),
                 $needsApproval ? null : $previous,
             );
@@ -66,5 +70,11 @@ class RenewLoanService extends BaseService
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos renovar el crédito.', message: $th->getMessage());
         }
+    }
+
+    /** El id del celular, si lo mandó. */
+    private function deviceId(array $data): array
+    {
+        return empty($data['id']) ? [] : ['id' => $data['id']];
     }
 }

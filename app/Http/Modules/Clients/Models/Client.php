@@ -3,12 +3,15 @@
 namespace App\Http\Modules\Clients\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 use App\Http\Modules\Users\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Cliente del negocio. No pertenece a una ruta: está en las rutas donde tenga créditos. */
 class Client extends BaseModel
 {
+    use Syncable;
+
     /** Fotos opcionales del cliente: se guardan en el bucket como `{campo}_url`. */
     public const PHOTOS = ['photo', 'document_photo', 'house_photo', 'business_photo'];
 
@@ -21,6 +24,7 @@ class Client extends BaseModel
     protected $table = 'clients';
 
     protected $fillable = [
+        'id',
         'document_number',
         'name',
         'phone',

@@ -148,6 +148,9 @@ class PaymentRepository extends BaseRepository
 
             if ($installments->every(fn ($installment) => $installment->paid >= $installment->amount)) {
                 $loan->update(['status' => Loan::STATUS_PAID, 'closed_at' => now()]);
+            } else {
+                // Las cuotas viajan dentro del crédito: el celular tiene que volver a bajarlo.
+                $loan->touchSync();
             }
 
             return $payment;
@@ -164,6 +167,8 @@ class PaymentRepository extends BaseRepository
             $payment->update($attributes);
             if ($payment->loan->status === Loan::STATUS_PAID) {
                 $payment->loan->update(['status' => Loan::STATUS_ACTIVE, 'closed_at' => null]);
+            } else {
+                $payment->loan->touchSync();
             }
 
             return $payment->refresh();

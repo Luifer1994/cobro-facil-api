@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Payments\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Un pago de un crédito. valid · voided (anulado: se devolvió a las cuotas lo que había abonado). */
 class Payment extends BaseModel
 {
+    use Syncable;
+
     public const STATUS_VALID = 'valid';
 
     public const STATUS_VOIDED = 'voided';

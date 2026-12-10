@@ -19,13 +19,17 @@ class CreateLoanService extends BaseService
     public function execute(array $data): Result
     {
         try {
+            if (! empty($data['id']) && ($existing = $this->loanRepository->getById($data['id']))) {
+                return Result::success(message: 'Este crédito ya estaba registrado.', data: ['id' => $existing->id, 'code' => $existing->code(), 'status' => $existing->status]);
+            }
+
             $prepared = $this->prepareLoanService->execute([...$data, 'route_id' => app('active_route_id')]);
             if (! $prepared->isSuccess()) {
                 return $prepared;
             }
 
             ['attributes' => $attributes, 'needs_approval' => $needsApproval] = $prepared->getData();
-            $loan = $this->loanRepository->createWithInstallments([...$attributes, 'created_by' => auth()->id()], $prepared->getData());
+            $loan = $this->loanRepository->createWithInstallments([...$attributes, ...$this->deviceId($data), 'created_by' => auth()->id()], $prepared->getData());
 
             if ($needsApproval) {
                 Push::notify(new LoanPendingApprovalNotification($loan));
@@ -39,5 +43,11 @@ class CreateLoanService extends BaseService
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
         }
+    }
+
+    /** El id del celular, si lo mandó. */
+    private function deviceId(array $data): array
+    {
+        return empty($data['id']) ? [] : ['id' => $data['id']];
     }
 }

@@ -3,9 +3,12 @@
 namespace App\Http\Modules\Settings\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 
 class BusinessSetting extends BaseModel
 {
+    use Syncable;
+
     /** Mismas claves que FREQ de src/lib/loan en la app. */
     public const FREQUENCIES = ['diario', 'semanal', 'quincenal', 'mensual', 'cada'];
 

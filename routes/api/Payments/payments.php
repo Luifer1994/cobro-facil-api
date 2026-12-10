@@ -9,6 +9,8 @@ Route::prefix('payments')->middleware(['auth:api', 'route.active'])->controller(
     Route::get('context/{loanId}', 'context')->middleware('permission:payments-create');
     Route::post('create', 'store')->middleware('permission:payments-create');
     Route::post('no-pay', 'noPay')->middleware('permission:payments-create');
+    Route::get('visit-notes', 'visitNotes')->middleware('permission:payments-create');
+    Route::post('visit-notes/create', 'storeVisitNote')->middleware('permission:payments-create');
     Route::get('get-all', 'getAll')->middleware('permission:payments-list');
     Route::get('summary', 'summary')->middleware('permission:payments-list');
     Route::get('show/{id}', 'show')->middleware('permission:payments-list|payments-create');

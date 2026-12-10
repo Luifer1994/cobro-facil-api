@@ -3,11 +3,14 @@
 namespace App\Http\Modules\CollectionRoutes\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Traits\Syncable;
 use App\Http\Modules\Users\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class CollectionRoute extends BaseModel
 {
+    use Syncable;
+
     /** Color en el mapa: la app los traduce a sus tokens (--route-*). */
     public const COLORS = ['emerald', 'gold', 'blue', 'red', 'purple'];
 
