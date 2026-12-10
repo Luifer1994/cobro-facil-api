@@ -8,7 +8,6 @@ use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\PaymentMethods\Resources\PaymentMethodResource;
 use App\Support\Result;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class UpdatePaymentMethodService extends BaseService
 {
@@ -16,7 +15,7 @@ class UpdatePaymentMethodService extends BaseService
 
     public function execute(string $id, array $data): Result
     {
-        $stored = [];
+        $uploaded = [];
 
         try {
             $current = $this->paymentMethodRepository->getById($id);
@@ -37,29 +36,35 @@ class UpdatePaymentMethodService extends BaseService
                 $payload['name'] = trim($data['name']);
             }
 
-            foreach (PaymentMethod::IMAGES as $field => $column) {
+            foreach (PaymentMethod::IMAGES as $field => $options) {
                 $file = $data[$field] ?? null;
                 if ($file instanceof UploadedFile) {
-                    $stored[] = $payload[$column] = $file->store('payment-methods', 'local');
+                    $upload = $this->uploadOptimizedImageToR2($file, PaymentMethod::BUCKET_FOLDER, $options['max_width'], $options['quality']);
+                    if (! $upload['success']) {
+                        array_map(fn ($url) => $this->deleteFile($url), $uploaded);
+
+                        return Result::failure(error: 'No pudimos subir la imagen. Intenta de nuevo.');
+                    }
+                    $uploaded[] = $payload[$field.'_url'] = $upload['url'];
                     $payload[$field.'_uploaded_at'] = now();
                 } elseif (! empty($data['remove_'.$field])) {
-                    $payload[$column] = null;
+                    $payload[$field.'_url'] = null;
                     $payload[$field.'_uploaded_at'] = null;
                 }
             }
 
             $method = $this->paymentMethodRepository->update($id, $payload);
 
-            $replaced = collect(PaymentMethod::IMAGES)
-                ->filter(fn ($column) => $current->{$column} && $current->{$column} !== $method->{$column})
-                ->map(fn ($column) => $current->{$column})
-                ->values()
-                ->all();
-            Storage::disk('local')->delete($replaced);
+            foreach (array_keys(PaymentMethod::IMAGES) as $field) {
+                $before = $current->{$field.'_url'};
+                if ($before && $before !== $method->{$field.'_url'}) {
+                    $this->deleteFile($before);
+                }
+            }
 
             return Result::success(message: self::MESSAGE_UPDATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {
-            Storage::disk('local')->delete($stored);
+            array_map(fn ($url) => $this->deleteFile($url), $uploaded);
 
             return Result::failure(error: self::MESSAGE_UPDATED_FAILURE, message: $th->getMessage());
         }

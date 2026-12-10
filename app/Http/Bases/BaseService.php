@@ -3,10 +3,13 @@
 namespace App\Http\Bases;
 
 use App\Exceptions\BusinessRuleException;
+use App\Traits\CloudflareR2;
 use Illuminate\Support\Str;
 
 class BaseService
 {
+    use CloudflareR2;
+
     const MESSAGE_CREATED_SUCCESS = 'Registro creado correctamente';
 
     const MESSAGE_UPDATED_SUCCESS = 'Registro actualizado correctamente';

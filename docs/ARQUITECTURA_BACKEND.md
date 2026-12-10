@@ -109,7 +109,13 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - `Tenant` y `tenant_user_logins` viven en la conexión `central`. `tenant_user_logins` es el índice que dice en qué negocios existe un celular o un correo.
 - Se entra con celular o correo en el mismo campo (`login`). `App\Support\LoginIdentifier` lo resuelve: 10 dígitos (con o sin +57) es celular; lo demás, correo. En un negocio el celular es obligatorio y el correo opcional; en el panel central, correo.
 - Un registro que crea el sistema al dar de alta el negocio (el medio de pago "Efectivo") lleva `is_system = true`: no se edita ni se apaga. El service de editar responde 403 y la app oculta el botón de editar y muestra "Del sistema". Lo demás lo arma cada negocio: no hay catálogos fijos de bancos.
-- Los archivos de un negocio (logo y QR de los medios de pago) van al disco `local`, que tenancy aísla en `storage/tenant{id}/`. Nunca son públicos: se sirven por una ruta con permiso.
+- Los archivos (logo y QR de los medios de pago, y lo que venga) van a Cloudflare R2 con el trait `App\Traits\CloudflareR2`, el mismo patrón de Blyfast. `BaseService` ya lo usa, así que cualquier service tiene a mano:
+  - `uploadOptimizedImageToR2($file, $carpeta, $anchoMax, $calidad)`: imágenes. Las pasa a WebP y solo las achica, nunca las agranda.
+  - `uploadFileToR2($ruta, $carpeta)`: cualquier otro archivo.
+  - `deleteFile($url)`: borra por la URL guardada.
+  - Las subidas devuelven `['success', 'url', 'key', 'error']`. Si `success` es falso, el service responde un error amable; el detalle técnico queda en el log.
+- En la base se guarda la URL pública (`*_url`), no una ruta. Al reemplazar o quitar una imagen se borra la anterior del bucket; si el guardado falla, se borra lo que alcanzó a subir.
+- El bucket es compartido (por ahora el de Blyfast). Todo va bajo `{BUCKET_FOLDER}/{tenant_id}/{carpeta}`, por ejemplo `cobro-facil/01a2…/payment-methods/uuid.webp`, y la carpeta la arma el trait (`r2Folder`). Variables en `.env`: `BUCKET_NAME`, `BUCKET_FOLDER`, `BUCKET_ENDPOINT`, `BUCKET_PUBLIC_URL`, `BUCKET_ID_ACCESS` y `BUCKET_ID_SECRET` (en `config('app.bucket')`).
 - `php artisan tenants:refresh` pone al día permisos, roles, configuración inicial e índice de accesos de todos los negocios. El `DatabaseSeeder` hace lo mismo, así que corre en cada arranque del contenedor (`migrate`, `tenants:migrate`, `db:seed`).
 - Manda el claim `tenant_id` del JWT. Si no viene, se usa `X-Tenant-ID`.
 - `tenancy()->end()` al terminar, para vaciar la caché de permisos de Spatie.

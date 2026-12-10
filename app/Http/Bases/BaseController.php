@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
 use App\Support\Result;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BaseController extends Controller
 {
@@ -28,16 +27,6 @@ class BaseController extends Controller
             data: $result->getData(),
             statusCode: $code ?? JsonResponse::HTTP_BAD_REQUEST
         );
-    }
-
-    /** Entrega un archivo privado. `data` del Result es la ruta absoluta; si falla, el sobre JSON de siempre. */
-    protected function file(Result $result): BinaryFileResponse|JsonResponse
-    {
-        if (! $result->isSuccess()) {
-            return $this->response($result);
-        }
-
-        return response()->file($result->getData(), ['Cache-Control' => 'private, max-age=86400']);
     }
 
     /**

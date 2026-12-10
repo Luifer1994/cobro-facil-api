@@ -8,7 +8,6 @@ use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\PaymentMethods\Resources\PaymentMethodResource;
 use App\Support\Result;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class CreatePaymentMethodService extends BaseService
 {
@@ -16,7 +15,7 @@ class CreatePaymentMethodService extends BaseService
 
     public function execute(array $data): Result
     {
-        $stored = [];
+        $uploaded = [];
 
         try {
             $payload = [
@@ -29,20 +28,28 @@ class CreatePaymentMethodService extends BaseService
                 'sort' => $this->paymentMethodRepository->nextSort(),
             ];
 
-            // El disco local ya queda dentro de la carpeta del negocio (tenancy de archivos).
-            foreach (PaymentMethod::IMAGES as $field => $column) {
+            foreach (PaymentMethod::IMAGES as $field => $options) {
                 $file = $data[$field] ?? null;
-                if ($file instanceof UploadedFile) {
-                    $stored[] = $payload[$column] = $file->store('payment-methods', 'local');
-                    $payload[$field.'_uploaded_at'] = now();
+                if (! $file instanceof UploadedFile) {
+                    continue;
                 }
+
+                $upload = $this->uploadOptimizedImageToR2($file, PaymentMethod::BUCKET_FOLDER, $options['max_width'], $options['quality']);
+                if (! $upload['success']) {
+                    array_map(fn ($url) => $this->deleteFile($url), $uploaded);
+
+                    return Result::failure(error: 'No pudimos subir la imagen. Intenta de nuevo.');
+                }
+
+                $uploaded[] = $payload[$field.'_url'] = $upload['url'];
+                $payload[$field.'_uploaded_at'] = now();
             }
 
             $method = $this->paymentMethodRepository->create($payload);
 
             return Result::success(message: self::MESSAGE_CREATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {
-            Storage::disk('local')->delete($stored);
+            array_map(fn ($url) => $this->deleteFile($url), $uploaded);
 
             return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
         }

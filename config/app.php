@@ -123,4 +123,17 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    | Cloudflare R2 (API de S3). Mismo bucket y mismo patrón que Blyfast (App\Traits\CloudflareR2).
+    | Todo lo de Cobro Fácil va bajo `folder` y cada negocio en su carpeta: {folder}/{tenant_id}/...
+    */
+    'bucket' => [
+        'name' => env('BUCKET_NAME', 'blyfast'),
+        'folder' => env('BUCKET_FOLDER', 'cobro-facil'),
+        'endpoint' => env('BUCKET_ENDPOINT', ''), // https://<account_id>.r2.cloudflarestorage.com
+        'public_url' => env('BUCKET_PUBLIC_URL', ''), // https://pub-xyz.r2.dev
+        'id_access' => env('BUCKET_ID_ACCESS', ''),
+        'id_secret' => env('BUCKET_ID_SECRET', ''),
+    ],
+
 ];
