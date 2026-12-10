@@ -3,6 +3,7 @@
 namespace App\Http\Modules\RolesAndPermissions\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\Auth\Support\SessionNotifier;
 use App\Http\Modules\RolesAndPermissions\Repositories\PermissionRepository;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\RolesAndPermissions\Resources\RoleResource;
@@ -16,6 +17,7 @@ class UpdateRoleService extends BaseService
     public function __construct(
         private RoleRepository $roleRepository,
         private PermissionRepository $permissionRepository,
+        private SessionNotifier $sessionNotifier,
     ) {}
 
     public function execute(string $id, array $data): Result
@@ -40,6 +42,7 @@ class UpdateRoleService extends BaseService
             $role->syncPermissions($this->permissionRepository->getByIds($data['permission_ids']));
             app(PermissionRegistrar::class)->forgetCachedPermissions();
             DB::commit();
+            $this->sessionNotifier->tenant(SessionNotifier::ROLE_UPDATED, array_unique([$current->name, $role->name]));
 
             return Result::success(message: self::MESSAGE_UPDATED_SUCCESS, data: (new RoleResource($role->load('permissions')))->resolve());
         } catch (\Throwable $th) {

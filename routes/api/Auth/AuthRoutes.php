@@ -8,6 +8,8 @@ Route::prefix('auth')->group(function () {
         Route::post('validate-login', 'validateLogin')->middleware('throttle:login-lookup');
         Route::post('login', 'login')->middleware('throttle:login');
         Route::post('refresh', 'refresh')->middleware(['tenancy.header', 'auth:api']);
+        Route::get('me', 'me')->middleware(['tenancy.header', 'auth:api']);
+        Route::post('broadcasting', 'broadcasting')->middleware(['tenancy.header', 'auth:api']);
         Route::post('logout', 'logout')->middleware(['tenancy.header', 'auth:api']);
     });
 });

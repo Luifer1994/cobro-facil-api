@@ -27,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
             ], $statusCode);
         });
 
+        require base_path('routes/channels.php');
+
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });

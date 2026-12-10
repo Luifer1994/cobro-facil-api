@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Users\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\Auth\Support\SessionNotifier;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
@@ -16,6 +17,7 @@ class UpdateUserService extends BaseService
         private UserRepository $userRepository,
         private RoleRepository $roleRepository,
         private TenantUserLoginRepository $tenantUserLoginRepository,
+        private SessionNotifier $sessionNotifier,
     ) {}
 
     public function execute(string $id, array $data): Result
@@ -60,6 +62,7 @@ class UpdateUserService extends BaseService
 
             DB::commit();
             DB::connection('central')->commit();
+            $this->sessionNotifier->user($user->id, $user->is_active ? SessionNotifier::USER_UPDATED : SessionNotifier::USER_DISABLED);
 
             return Result::success(
                 message: self::MESSAGE_UPDATED_SUCCESS,

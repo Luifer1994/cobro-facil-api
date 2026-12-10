@@ -142,13 +142,16 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - `PrepareLoanService` valida todo antes de crear, renovar o aprobar: cliente sin bloquear, ruta activa, frecuencia habilitada, interés permitido (si quien presta no lo puede cambiar, va uno de la configuración), medio de pago activo, tope por préstamo y tope en la calle de la ruta.
 - Si el monto pasa el `loan_limit` de quien presta y no tiene `loans-approve`, el crédito queda `pending` y en una renovación el anterior sigue activo. Al aprobar, el plan se recalcula desde ese día y recién ahí se cierra el anterior. Rechazar guarda el motivo; no se borra nada.
 
-### Créditos
+### Sesión al día y tiempo real
 
-- El plan de cuotas se calcula en `App\Support\LoanCalculator` y tiene que dar lo mismo que `src/lib/loan` de la app: `schedule()` arma las cuotas (días sin cobro, festivos y redondeo) y `status()` dice cuánto se debe hoy y si va al día, atrasado o en mora. `tests/Unit/LoanCalculatorTest.php` compara contra `tests/Fixtures/loan_schedules.json`, que sale del JS. Si cambias uno de los dos, regenera el fixture con `lib/loan` y corre el test.
-- El "hoy" del negocio es `App\Support\BusinessDate::today()` (America/Bogota); el servidor corre en UTC. Montos para mensajes: `App\Support\Money::format()`.
-- Un cliente tiene como mucho un crédito abierto (por aprobar o activo) por ruta. Para prestarle más se renueva: el nuevo monto tiene que ser mayor que el saldo, se le entrega la diferencia y el anterior queda `renewed`.
-- `PrepareLoanService` valida todo antes de crear, renovar o aprobar: cliente sin bloquear, ruta activa, frecuencia habilitada, interés permitido (si quien presta no lo puede cambiar, va uno de la configuración), medio de pago activo, tope por préstamo y tope en la calle de la ruta.
-- Si el monto pasa el `loan_limit` de quien presta y no tiene `loans-approve`, el crédito queda `pending` y en una renovación el anterior sigue activo. Al aprobar, el plan se recalcula desde ese día y recién ahí se cierra el anterior. Rechazar guarda el motivo; no se borra nada.
+- `GET auth/me` devuelve lo mismo que el login (usuario, permisos, roles, rutas, negocio) sin token nuevo. La app lo llama al volver, cada 5 minutos y cuando recibe un aviso.
+- Laravel Reverb corre en su contenedor (`cobro_facil_reverb`, puerto 8011 afuera). El API publica a `REVERB_HOST` dentro de la red de docker.
+- Canales privados en `routes/channels.php` (se cargan en `AppServiceProvider`): `tenant.{negocio}` y `tenant.{negocio}.user.{usuario}`. Los firma `POST auth/broadcasting` con el JWT y `X-Tenant-ID`.
+- `SessionNotifier` (después del commit) emite `session.changed`: al editar un rol (a todo el negocio, con los roles afectados), al editar o desactivar un usuario (a ese usuario) y al crear o editar rutas (a todo el negocio). Si Reverb no responde solo deja un aviso en el log.
+
+### Permisos por contexto
+
+- `*-list` es tener el módulo. Lo que un flujo necesita de otro módulo se permite con el permiso del flujo: buscar por cédula y registrar clientes también con `loans-create`; ver un cliente también con `loans-create|loans-renew`.
 
 ## 8. Checklist de un caso de uso nuevo
 
