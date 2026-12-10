@@ -7,6 +7,7 @@ use App\Http\Modules\Auth\Support\SessionPresenter;
 use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Support\Result;
 use Illuminate\Support\Facades\Hash;
+use Tymon\JWTAuth\JWTGuard;
 
 class LoginService extends BaseService
 {
@@ -36,7 +37,7 @@ class LoginService extends BaseService
                 return Result::failure(error: 'Credenciales incorrectas');
             }
 
-            /** @var \Tymon\JWTAuth\JWTGuard $guard */
+            /** @var JWTGuard $guard */
             $guard = auth();
             $token = $guard->login($user);
 

@@ -5,6 +5,7 @@ namespace App\Http\Modules\Auth\Services;
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Auth\Support\SessionPresenter;
 use App\Support\Result;
+use Tymon\JWTAuth\JWTGuard;
 
 class RefreshTokenService extends BaseService
 {
@@ -13,7 +14,7 @@ class RefreshTokenService extends BaseService
     public function execute(): Result
     {
         try {
-            /** @var \Tymon\JWTAuth\JWTGuard $guard */
+            /** @var JWTGuard $guard */
             $guard = auth();
             $token = $guard->refresh();
             $guard->setToken($token);

@@ -1,10 +1,16 @@
 <?php
 
 use App\Exceptions\Handler;
+use App\Http\Middleware\InitializeTenancyByHeader;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,23 +32,23 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
-            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
-            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
-            'tenancy.header' => \App\Http\Middleware\InitializeTenancyByHeader::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role_or_permission' => RoleOrPermissionMiddleware::class,
+            'tenancy.header' => InitializeTenancyByHeader::class,
         ]);
 
         // auth:api tiene prioridad sobre el resto y, si corre primero, busca el usuario
         // en la base central. El negocio tiene que abrirse antes.
         $middleware->prependToPriorityList(
-            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            \App\Http\Middleware\InitializeTenancyByHeader::class,
+            AuthenticatesRequests::class,
+            InitializeTenancyByHeader::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })
     ->withSingletons([
-        \Illuminate\Contracts\Debug\ExceptionHandler::class => Handler::class,
+        ExceptionHandler::class => Handler::class,
     ])
     ->create();

@@ -9,7 +9,6 @@ use App\Http\Modules\RolesAndPermissions\Requests\UpdateRoleRequest;
 use App\Http\Modules\RolesAndPermissions\Services\CreateRoleService;
 use App\Http\Modules\RolesAndPermissions\Services\GetAllRoleService;
 use App\Http\Modules\RolesAndPermissions\Services\GetByIdRoleService;
-use App\Http\Modules\RolesAndPermissions\Services\ListPermissionsGroupedService;
 use App\Http\Modules\RolesAndPermissions\Services\UpdateRoleService;
 use Illuminate\Http\JsonResponse;
 

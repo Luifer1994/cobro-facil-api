@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Listeners\ResetPermissionCacheListener;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -71,14 +73,14 @@ class TenancyServiceProvider extends ServiceProvider
             Events\TenancyInitialized::class => [
                 Listeners\BootstrapTenancy::class,
                 // La caché de Spatie es de proceso y compartida: al entrar a un negocio se vacía.
-                \App\Listeners\ResetPermissionCacheListener::class,
+                ResetPermissionCacheListener::class,
             ],
 
             Events\EndingTenancy::class => [],
             Events\TenancyEnded::class => [
                 Listeners\RevertToCentralContext::class,
                 // Sin esto, el siguiente request (otro negocio o el panel central) lee permisos ajenos.
-                \App\Listeners\ResetPermissionCacheListener::class,
+                ResetPermissionCacheListener::class,
             ],
 
             Events\BootstrappingTenancy::class => [],
@@ -146,7 +148,7 @@ class TenancyServiceProvider extends ServiceProvider
         ];
 
         foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app[\Illuminate\Contracts\Http\Kernel::class]->prependToMiddlewarePriority($middleware);
+            $this->app[Kernel::class]->prependToMiddlewarePriority($middleware);
         }
     }
 }
