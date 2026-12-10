@@ -41,7 +41,10 @@ class LoanRepository extends BaseRepository
             ->paginate($limit);
     }
 
-    /** Cifras de la ruta: capital prestado y lo que falta por cobrar de los activos, lo vencido y los que esperan aprobación. */
+    /**
+     * Cifras de la ruta: capital prestado y lo que falta por cobrar de los activos, lo vencido, los que esperan aprobación
+     * y lo descontado en cargos (seguro, papelería…) de los créditos entregados, en total y por cargo.
+     */
     public function summary(string $routeId, string $today): array
     {
         $active = $this->installmentsOf($routeId, [Loan::STATUS_ACTIVE]);
@@ -52,6 +55,17 @@ class LoanRepository extends BaseRepository
             'overdue' => (int) (clone $active)->where('loan_installments.due_date', '<', $today)->sum(DB::raw('loan_installments.amount - loan_installments.paid')),
             'active' => $this->loan->newQuery()->where('collection_route_id', $routeId)->where('status', Loan::STATUS_ACTIVE)->count(),
             'pending' => $this->loan->newQuery()->where('collection_route_id', $routeId)->where('status', Loan::STATUS_PENDING)->count(),
+            'charges' => (int) $this->loan->newQuery()->where('collection_route_id', $routeId)->whereIn('status', Loan::DELIVERED_STATUSES)->sum('charges_total'),
+            'charges_by_name' => $this->loan->newQuery()
+                ->join('loan_charges', 'loan_charges.loan_id', '=', 'loans.id')
+                ->where('loans.collection_route_id', $routeId)
+                ->whereIn('loans.status', Loan::DELIVERED_STATUSES)
+                ->groupBy('loan_charges.name')
+                ->orderBy('loan_charges.name')
+                ->selectRaw('loan_charges.name as name, sum(loan_charges.amount) as amount, count(*) as loans')
+                ->get()
+                ->map(fn ($row) => ['name' => $row->name, 'amount' => (int) $row->amount, 'loans' => (int) $row->loans])
+                ->all(),
         ];
     }
 
@@ -70,7 +84,8 @@ class LoanRepository extends BaseRepository
                 'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked',
                 'route:id,name,color',
                 'installments',
-                'paymentMethod:id,name',
+                'charges',
+                'disbursements.paymentMethod:id,name,is_system',
                 'creator:id,name',
                 'reviewer:id,name',
                 'renewedFrom:id,number',
@@ -100,12 +115,15 @@ class LoanRepository extends BaseRepository
             ->first();
     }
 
-    /** Guarda el crédito con su plan de cuotas en una sola transacción. `renewed`: el anterior que queda cerrado como renovado. */
-    public function createWithInstallments(array $attributes, array $installments, ?Loan $renewed = null): Loan
+    /**
+     * Guarda el crédito con su plan de cuotas, sus cargos y las partes de la entrega en una sola transacción.
+     * `prepared`: lo que arma PrepareLoanService (installments, charges, disbursements) · `renewed`: el anterior que queda renovado.
+     */
+    public function createWithInstallments(array $attributes, array $prepared, ?Loan $renewed = null): Loan
     {
-        return DB::transaction(function () use ($attributes, $installments, $renewed) {
+        return DB::transaction(function () use ($attributes, $prepared, $renewed) {
             $loan = $this->loan->newQuery()->create($attributes);
-            $loan->installments()->createMany($installments);
+            $this->saveDetails($loan, $prepared);
             $renewed?->update(['status' => Loan::STATUS_RENEWED, 'closed_at' => now()]);
 
             return $loan->refresh();
@@ -113,11 +131,13 @@ class LoanRepository extends BaseRepository
     }
 
     /** Al aprobar: el plan se vuelve a armar desde ese día y, si es una renovación, el anterior queda cerrado. */
-    public function activate(Loan $loan, array $attributes, array $installments, ?Loan $renewed): Loan
+    public function activate(Loan $loan, array $attributes, array $prepared, ?Loan $renewed): Loan
     {
-        return DB::transaction(function () use ($loan, $attributes, $installments, $renewed) {
+        return DB::transaction(function () use ($loan, $attributes, $prepared, $renewed) {
             $loan->installments()->delete();
-            $loan->installments()->createMany($installments);
+            $loan->charges()->delete();
+            $loan->disbursements()->delete();
+            $this->saveDetails($loan, $prepared);
             $loan->update($attributes);
             $renewed?->update(['status' => Loan::STATUS_RENEWED, 'closed_at' => now()]);
 
@@ -130,6 +150,13 @@ class LoanRepository extends BaseRepository
         $loan->update($attributes);
 
         return $loan->refresh();
+    }
+
+    private function saveDetails(Loan $loan, array $prepared): void
+    {
+        $loan->installments()->createMany($prepared['installments']);
+        $loan->charges()->createMany($prepared['charges'] ?? []);
+        $loan->disbursements()->createMany($prepared['disbursements'] ?? []);
     }
 
     private function installmentsOf(string $routeId, array $statuses): Builder

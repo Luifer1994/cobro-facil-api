@@ -29,6 +29,7 @@ class BusinessSettingResource extends JsonResource
             'void_requires_approval' => (bool) $this->void_requires_approval,
             'offline_mode' => (bool) $this->offline_mode,
             'whatsapp_reminders' => (bool) $this->whatsapp_reminders,
+            'loan_charges' => array_map(fn (array $charge) => ['name' => $charge['name'], 'type' => $charge['type'], 'value' => (float) $charge['value']], $this->loan_charges ?? []),
         ];
     }
 }

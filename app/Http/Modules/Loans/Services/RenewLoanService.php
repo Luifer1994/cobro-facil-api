@@ -43,10 +43,10 @@ class RenewLoanService extends BaseService
                 return $prepared;
             }
 
-            ['attributes' => $attributes, 'installments' => $installments, 'needs_approval' => $needsApproval] = $prepared->getData();
+            ['attributes' => $attributes, 'needs_approval' => $needsApproval] = $prepared->getData();
             $loan = $this->loanRepository->createWithInstallments(
                 [...$attributes, 'created_by' => auth()->id()],
-                $installments,
+                $prepared->getData(),
                 $needsApproval ? null : $previous,
             );
 

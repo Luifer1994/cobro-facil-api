@@ -22,8 +22,8 @@ class CreateLoanService extends BaseService
                 return $prepared;
             }
 
-            ['attributes' => $attributes, 'installments' => $installments, 'needs_approval' => $needsApproval] = $prepared->getData();
-            $loan = $this->loanRepository->createWithInstallments([...$attributes, 'created_by' => auth()->id()], $installments);
+            ['attributes' => $attributes, 'needs_approval' => $needsApproval] = $prepared->getData();
+            $loan = $this->loanRepository->createWithInstallments([...$attributes, 'created_by' => auth()->id()], $prepared->getData());
 
             return Result::success(
                 message: $needsApproval ? "Crédito {$loan->code()} enviado a aprobación: pasa tu tope por préstamo." : "Crédito {$loan->code()} creado.",

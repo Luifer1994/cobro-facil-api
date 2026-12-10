@@ -4,6 +4,7 @@ namespace App\Http\Modules\Settings\Requests;
 
 use App\Http\Bases\BaseFormRequest;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Support\LoanCharges;
 use Illuminate\Validation\Rule;
 
 class UpdateSettingsRequest extends BaseFormRequest
@@ -33,6 +34,7 @@ class UpdateSettingsRequest extends BaseFormRequest
             'void_requires_approval' => ['required', 'boolean'],
             'offline_mode' => ['required', 'boolean'],
             'whatsapp_reminders' => ['required', 'boolean'],
+            ...LoanCharges::rules('loan_charges'),
         ];
     }
 
@@ -59,6 +61,9 @@ class UpdateSettingsRequest extends BaseFormRequest
             'void_requires_approval' => 'anular pagos pide aprobación',
             'offline_mode' => 'modo sin internet',
             'whatsapp_reminders' => 'recordatorio por WhatsApp',
+            'loan_charges' => 'cargos al prestar',
+            'loan_charges.*.name' => 'nombre del cargo',
+            'loan_charges.*.value' => 'valor del cargo',
         ];
     }
 }

@@ -67,6 +67,7 @@ class PermissionCatalog
         ['name' => 'loans-renew', 'group' => 'loans', 'label' => 'Renovar créditos'],
         // Aprueba lo que pasa el tope por préstamo de quien presta; con este permiso el propio tope no aplica.
         ['name' => 'loans-approve', 'group' => 'loans', 'label' => 'Aprobar créditos sobre el tope'],
+        ['name' => 'loans-charges-edit', 'group' => 'loans', 'label' => 'Cambiar o quitar los cargos de un crédito'],
     ];
 
     /**
@@ -80,7 +81,7 @@ class PermissionCatalog
             'payment-methods-list', 'payment-methods-show', 'payment-methods-create', 'payment-methods-update',
             'routes-list', 'routes-show', 'routes-create', 'routes-update', 'routes-all-access',
             'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
-            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve', 'loans-charges-edit',
         ],
         'Supervisor' => [
             'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',

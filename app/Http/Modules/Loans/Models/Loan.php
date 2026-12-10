@@ -5,7 +5,6 @@ namespace App\Http\Modules\Loans\Models;
 use App\Http\Bases\BaseModel;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
-use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
 use App\Http\Modules\Users\Models\User;
 use App\Support\LoanCalculator;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +30,9 @@ class Loan extends BaseModel
     /** Los que todavía cuentan como dinero en la calle de la ruta. */
     public const OPEN_STATUSES = [self::STATUS_PENDING, self::STATUS_ACTIVE];
 
+    /** Los que de verdad se entregaron: sus cargos ya se cobraron. */
+    public const DELIVERED_STATUSES = [self::STATUS_ACTIVE, self::STATUS_PAID, self::STATUS_RENEWED];
+
     public const STATUSES = [self::STATUS_PENDING, self::STATUS_ACTIVE, self::STATUS_PAID, self::STATUS_RENEWED, self::STATUS_REJECTED];
 
     protected $table = 'loans';
@@ -52,7 +54,7 @@ class Loan extends BaseModel
         'rounding',
         'start_date',
         'end_date',
-        'payment_method_id',
+        'charges_total',
         'renewed_from_id',
         'renewal_balance',
         'delivered_amount',
@@ -78,6 +80,7 @@ class Loan extends BaseModel
         'end_date' => 'date',
         'renewal_balance' => 'integer',
         'delivered_amount' => 'integer',
+        'charges_total' => 'integer',
         'reviewed_at' => 'datetime',
         'closed_at' => 'datetime',
     ];
@@ -109,9 +112,14 @@ class Loan extends BaseModel
         return $this->belongsTo(CollectionRoute::class, 'collection_route_id');
     }
 
-    public function paymentMethod(): BelongsTo
+    public function charges(): HasMany
     {
-        return $this->belongsTo(PaymentMethod::class);
+        return $this->hasMany(LoanCharge::class);
+    }
+
+    public function disbursements(): HasMany
+    {
+        return $this->hasMany(LoanDisbursement::class);
     }
 
     public function creator(): BelongsTo

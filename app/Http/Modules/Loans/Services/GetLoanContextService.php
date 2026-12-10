@@ -40,6 +40,7 @@ class GetLoanContextService extends BaseService
                     'rounding' => $settings->rounding,
                     'overdue_after' => $settings->overdue_after,
                     'show_monthly_rate' => $settings->show_monthly_rate,
+                    'loan_charges' => $settings->loan_charges ?? [],
                 ],
                 'route' => [
                     'id' => $route->id,
@@ -53,6 +54,7 @@ class GetLoanContextService extends BaseService
                     'name' => $user->name,
                     'loan_limit' => $canApprove ? null : $user->loan_limit,
                     'can_change_interest' => $settings->collectors_can_change_interest || $user->can_change_interest || $canApprove,
+                    'can_edit_charges' => $user->can('loans-charges-edit'),
                 ],
                 'payment_methods' => $this->paymentMethodRepository->getActive()->map(fn ($method) => [
                     'id' => $method->id,

@@ -22,6 +22,7 @@ class UpdateSettingsService extends BaseService
             sort($options);
             $data['interest_options'] = array_values(array_unique($options));
             $data['off_days'] = array_values(array_unique(array_map('intval', $data['off_days'])));
+            $data['loan_charges'] = array_map(fn (array $charge) => ['name' => trim($charge['name']), 'type' => $charge['type'], 'value' => (float) $charge['value']], $data['loan_charges'] ?? []);
 
             $current = $this->businessSettingRepository->current();
             $setting = $this->businessSettingRepository->update($current->getKey(), $data);

@@ -13,7 +13,7 @@ use App\Support\Result;
  */
 class ApproveLoanService extends BaseService
 {
-    private const TERMS = ['amount', 'interest_rate', 'installments_count', 'frequency', 'every_days', 'off_days', 'skip_holidays', 'rounding', 'payment_method_id'];
+    private const TERMS = ['amount', 'interest_rate', 'installments_count', 'frequency', 'every_days', 'off_days', 'skip_holidays', 'rounding'];
 
     public function __construct(
         private LoanRepository $loanRepository,
@@ -38,6 +38,8 @@ class ApproveLoanService extends BaseService
 
             $prepared = $this->prepareLoanService->execute([
                 ...collect($loan->only(self::TERMS))->all(),
+                'charges' => $loan->charges->map(fn ($charge) => $charge->only(['name', 'type', 'value']))->all(),
+                'disbursements' => $loan->disbursements->map(fn ($part) => $part->only(['payment_method_id', 'amount']))->all(),
                 'client_id' => $loan->client_id,
                 'route_id' => $loan->collection_route_id,
                 'renewing' => $previous,
@@ -48,13 +50,12 @@ class ApproveLoanService extends BaseService
                 return $prepared;
             }
 
-            ['attributes' => $attributes, 'installments' => $installments] = $prepared->getData();
             $approved = $this->loanRepository->activate($loan, [
-                ...$attributes,
+                ...$prepared->getData()['attributes'],
                 'status' => Loan::STATUS_ACTIVE,
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
-            ], $installments, $previous);
+            ], $prepared->getData(), $previous);
 
             return Result::success(message: "Aprobado: {$approved->code()} ya se puede entregar.", data: ['id' => $approved->id, 'status' => $approved->status]);
         } catch (\Throwable $th) {

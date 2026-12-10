@@ -20,6 +20,7 @@ class BusinessSetting extends BaseModel
         'interest_options' => '[10,15,20,25]',
         'off_days' => '[0]',
         'frequencies' => '["diario","semanal","quincenal","mensual"]',
+        'loan_charges' => '[]',
     ];
 
     protected $fillable = [
@@ -42,6 +43,7 @@ class BusinessSetting extends BaseModel
         'void_requires_approval',
         'offline_mode',
         'whatsapp_reminders',
+        'loan_charges',
     ];
 
     protected $casts = [
@@ -61,5 +63,6 @@ class BusinessSetting extends BaseModel
         'void_requires_approval' => 'boolean',
         'offline_mode' => 'boolean',
         'whatsapp_reminders' => 'boolean',
+        'loan_charges' => 'array',
     ];
 }

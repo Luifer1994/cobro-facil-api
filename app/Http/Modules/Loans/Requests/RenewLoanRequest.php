@@ -4,6 +4,7 @@ namespace App\Http\Modules\Loans\Requests;
 
 use App\Http\Bases\BaseFormRequest;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Support\LoanCharges;
 use Illuminate\Validation\Rule;
 
 /** Condiciones de un crédito. Nuevo crédito (CreateLoanRequest) le suma el cliente. */
@@ -21,7 +22,12 @@ class RenewLoanRequest extends BaseFormRequest
             'off_days.*' => ['integer', 'between:0,6', 'distinct'],
             'skip_holidays' => ['required', 'boolean'],
             'rounding' => ['required', Rule::in(BusinessSetting::ROUNDINGS)],
-            'payment_method_id' => ['required', 'uuid'],
+            'disbursements' => ['present', 'array', 'max:5'],
+            'disbursements.*.payment_method_id' => ['required', 'uuid', 'distinct'],
+            'disbursements.*.amount' => ['required', 'integer', 'min:1'],
+            // Solo cuenta si quien presta tiene loans-charges-edit; si no, se usan los del negocio.
+            ...LoanCharges::rules('charges'),
+            'charges' => ['sometimes', 'array', 'max:5'],
         ];
     }
 
@@ -36,7 +42,10 @@ class RenewLoanRequest extends BaseFormRequest
             'off_days' => 'días sin cobro',
             'skip_holidays' => 'saltar festivos',
             'rounding' => 'redondeo',
-            'payment_method_id' => 'medio de entrega',
+            'disbursements' => 'entrega',
+            'disbursements.*.payment_method_id' => 'medio de entrega',
+            'disbursements.*.amount' => 'valor entregado',
+            'charges' => 'cargos',
         ];
     }
 
@@ -46,7 +55,7 @@ class RenewLoanRequest extends BaseFormRequest
             'amount.min' => 'Presta por lo menos $ 1.000.',
             'off_days.max' => 'Deja por lo menos un día de cobro.',
             'every_days.required_if' => 'Escribe cada cuántos días paga.',
-            'payment_method_id.required' => 'Elige cómo entregas el dinero.',
+            'disbursements.*.payment_method_id.distinct' => 'No repitas el mismo medio: suma los valores.',
         ];
     }
 }

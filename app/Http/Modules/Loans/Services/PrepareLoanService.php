@@ -11,6 +11,7 @@ use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\Settings\Models\BusinessSetting;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Support\BusinessDate;
+use App\Support\LoanCharges;
 use App\Support\Money;
 use App\Support\Result;
 
@@ -18,9 +19,11 @@ use App\Support\Result;
  * Revisa las condiciones de un crédito nuevo, renovado o por aprobar y arma lo que se guarda.
  * Reglas: cliente sin bloqueo y sin otro crédito abierto en la ruta, frecuencia e interés permitidos por el negocio,
  * tope por crédito y tope de dinero en la calle de la ruta. Si pasa el tope de quien presta, queda por aprobar.
+ * Se entrega el monto menos el saldo que se renueva y menos los cargos (seguro, papelería…), repartido en uno o varios medios.
  *
- * input: los términos del request + route_id, renewing (?Loan), except_loan_id (?string) y approving (bool).
- * data: ['attributes' => …, 'installments' => …, 'needs_approval' => bool]
+ * input: los términos del request + disbursements, charges (solo con loans-charges-edit), route_id, renewing (?Loan),
+ * except_loan_id (?string) y approving (bool: usa los cargos y la entrega guardados).
+ * data: ['attributes' => …, 'installments' => …, 'charges' => …, 'disbursements' => …, 'needs_approval' => bool]
  */
 class PrepareLoanService extends BaseService
 {
@@ -66,10 +69,6 @@ class PrepareLoanService extends BaseService
                 return Result::failure(error: $rule, code: 422);
             }
 
-            if (! empty($input['payment_method_id']) && ! $this->paymentMethodRepository->getActive()->contains('id', $input['payment_method_id'])) {
-                return Result::failure(error: 'Ese medio de pago no está activo.', code: 422);
-            }
-
             $terms = array_intersect_key($input, array_flip(self::TERMS));
             $terms['start_date'] = BusinessDate::today();
             $built = $this->buildLoanScheduleService->execute($terms);
@@ -88,6 +87,23 @@ class PrepareLoanService extends BaseService
                 return Result::failure(error: 'El nuevo monto tiene que ser mayor que el saldo que debe ('.Money::format($renewalBalance).').', code: 422);
             }
 
+            $approving = (bool) ($input['approving'] ?? false);
+            $ownCharges = $approving || (array_key_exists('charges', $input) && $user->can('loans-charges-edit'));
+            $charges = LoanCharges::compute($ownCharges ? ($input['charges'] ?? []) : ($settings->loan_charges ?? []), $amount);
+            $chargesTotal = array_sum(array_column($charges, 'amount'));
+            $delivered = $amount - $renewalBalance - $chargesTotal;
+            if ($delivered < 0 || (! $renewing && $delivered === 0)) {
+                return Result::failure(
+                    error: 'No queda nada para entregar: '.($renewing ? 'el saldo ('.Money::format($renewalBalance).') y ' : '').'los cargos ('.Money::format($chargesTotal).') se comen el monto.',
+                    code: 422,
+                );
+            }
+
+            $disbursements = $this->disbursements($input['disbursements'] ?? [], $delivered, $approving);
+            if (is_string($disbursements)) {
+                return Result::failure(error: $disbursements, code: 422);
+            }
+
             if ($route->max_portfolio !== null) {
                 $street = $this->loanRepository->portfolio($route->id, $exceptLoanId);
                 $after = $street - $renewalBalance + $schedule['total'];
@@ -99,7 +115,7 @@ class PrepareLoanService extends BaseService
                 }
             }
 
-            $needsApproval = ! ($input['approving'] ?? false)
+            $needsApproval = ! $approving
                 && $user->loan_limit !== null
                 && $amount > (int) $user->loan_limit
                 && ! $user->can('loans-approve');
@@ -107,6 +123,8 @@ class PrepareLoanService extends BaseService
             return Result::success(data: [
                 'needs_approval' => $needsApproval,
                 'installments' => $schedule['installments'],
+                'charges' => $charges,
+                'disbursements' => $disbursements,
                 'attributes' => [
                     'client_id' => $client->id,
                     'collection_route_id' => $route->id,
@@ -123,15 +141,54 @@ class PrepareLoanService extends BaseService
                     'rounding' => (int) ($input['rounding'] ?? $settings->rounding),
                     'start_date' => $schedule['start_date'],
                     'end_date' => $schedule['end_date'],
-                    'payment_method_id' => $input['payment_method_id'] ?? null,
                     'renewed_from_id' => $renewing?->id,
                     'renewal_balance' => $renewalBalance,
-                    'delivered_amount' => $amount - $renewalBalance,
+                    'charges_total' => $chargesTotal,
+                    'delivered_amount' => $delivered,
                 ],
             ]);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos revisar el crédito.', message: $th->getMessage());
         }
+    }
+
+    /**
+     * Partes de la entrega: medios activos y que sumen justo lo que se entrega. Al aprobar, si el saldo del anterior cambió,
+     * la diferencia se ajusta en la primera parte.
+     *
+     * @return array<int, array{payment_method_id:string, amount:int}>|string el mensaje si no cuadra
+     */
+    private function disbursements(array $parts, int $delivered, bool $approving): array|string
+    {
+        $parts = array_values(array_filter(array_map(fn (array $part) => [
+            'payment_method_id' => (string) $part['payment_method_id'],
+            'amount' => (int) $part['amount'],
+        ], $parts), fn (array $part) => $part['amount'] > 0));
+
+        if ($delivered === 0) {
+            return [];
+        }
+        if ($parts === []) {
+            return 'Elige cómo entregas el dinero.';
+        }
+
+        $active = $this->paymentMethodRepository->getActive()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        foreach ($parts as $part) {
+            if (! in_array($part['payment_method_id'], $active, true)) {
+                return 'Uno de los medios de entrega no está activo.';
+            }
+        }
+
+        $sum = array_sum(array_column($parts, 'amount'));
+        if ($sum !== $delivered && $approving && $parts[0]['amount'] + $delivered - $sum > 0) {
+            $parts[0]['amount'] += $delivered - $sum;
+            $sum = $delivered;
+        }
+        if ($sum !== $delivered) {
+            return 'La entrega suma '.Money::format($sum).' y lo que se entrega es '.Money::format($delivered).'.';
+        }
+
+        return $parts;
     }
 
     private function checkTerms(array $input, BusinessSetting $settings, $user): ?string
