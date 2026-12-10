@@ -5,11 +5,13 @@ namespace App\Http\Modules\Clients\Controllers;
 use App\Http\Bases\BaseController;
 use App\Http\Modules\Clients\Requests\CreateClientRequest;
 use App\Http\Modules\Clients\Requests\GetAllClientRequest;
+use App\Http\Modules\Clients\Requests\SaveLocationClientRequest;
 use App\Http\Modules\Clients\Requests\UpdateClientRequest;
 use App\Http\Modules\Clients\Services\CreateClientService;
 use App\Http\Modules\Clients\Services\GetAllClientService;
 use App\Http\Modules\Clients\Services\GetByDocumentClientService;
 use App\Http\Modules\Clients\Services\GetByIdClientService;
+use App\Http\Modules\Clients\Services\SaveLocationClientService;
 use App\Http\Modules\Clients\Services\UpdateClientService;
 use Illuminate\Http\JsonResponse;
 
@@ -21,6 +23,7 @@ class ClientController extends BaseController
         protected GetByDocumentClientService $getByDocumentClientService,
         protected CreateClientService $createClientService,
         protected UpdateClientService $updateClientService,
+        protected SaveLocationClientService $saveLocationClientService,
     ) {}
 
     public function getAll(GetAllClientRequest $request): JsonResponse
@@ -46,5 +49,10 @@ class ClientController extends BaseController
     public function update(UpdateClientRequest $request, string $id): JsonResponse
     {
         return $this->response($this->updateClientService->execute($id, $request->validated()));
+    }
+
+    public function saveLocation(SaveLocationClientRequest $request, string $id): JsonResponse
+    {
+        return $this->response($this->saveLocationClientService->execute($id, $request->validated()));
     }
 }

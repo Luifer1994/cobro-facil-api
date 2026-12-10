@@ -11,4 +11,6 @@ Route::prefix('clients')->middleware('auth:api')->controller(ClientController::c
     Route::post('create', 'store')->middleware('permission:clients-create|loans-create');
     // Por POST y multipart: puede llevar fotos.
     Route::post('update/{id}', 'update')->middleware('permission:clients-update');
+    // Al cobrar, el cobrador marca la casa de quien aún no tiene pin.
+    Route::post('location/{id}', 'saveLocation')->middleware('permission:clients-update|payments-create');
 });

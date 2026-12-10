@@ -5,6 +5,7 @@ namespace App\Http\Modules\Clients\Repositories;
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Clients\Models\Client;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ClientRepository extends BaseRepository
 {
@@ -38,5 +39,15 @@ class ClientRepository extends BaseRepository
     public function getByDocument(string $documentNumber): ?Client
     {
         return $this->client->newQuery()->with('creator:id,name')->where('document_number', $documentNumber)->first();
+    }
+
+    /** Guarda la casa solo si el cliente no tiene pin (si dos la marcan a la vez, gana la primera). Pasa por el modelo. */
+    public function saveLocationIfMissing(string $id, array $location): bool
+    {
+        return DB::transaction(function () use ($id, $location) {
+            $client = $this->client->newQuery()->where('id', $id)->whereNull('latitude')->lockForUpdate()->first();
+
+            return $client ? $client->update($location) : false;
+        });
     }
 }
