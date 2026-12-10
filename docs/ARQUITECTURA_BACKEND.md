@@ -145,6 +145,16 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - La entrega puede salir por varios medios (`loan_disbursements`, hasta 5, sin repetir medio); las partes tienen que sumar lo entregado. Al aprobar, si el monto cambió, se ajusta la primera parte.
 - El resumen del listado trae `charges` y `charges_by_name` (créditos entregados) para reportes y la caja.
 
+### Cobros
+
+- Módulo `Payments`: `payments` (uuid generado en el celular, así reenviar el mismo cobro no lo duplica), `payment_allocations` (cuánto fue a cada cuota) y `collection_visits` ("no pagó" con motivo). Todo es de la ruta activa.
+- Reparto: `App\Support\PaymentAllocator::allocate()` primero lo vencido y lo de hoy (de la más vieja a la más nueva); lo que sobra va a las siguientes (`overpayment_mode = next`) o a las últimas (`last`). Tiene que dar lo mismo que `apply()` de `src/lib/loan`; `tests/Unit/PaymentAllocatorTest.php` lo cubre.
+- `PaymentRepository::record()` guarda pago y reparto en una transacción con `lockForUpdate` sobre las cuotas; si cambiaron mientras tanto lanza `DomainException` (409). Cuando todo queda pagado el crédito pasa a `paid`.
+- `CreatePaymentService` valida ruta activa, medio activo y que no pase el saldo; sube la evidencia a R2 (`payments/`) y guarda la distancia a la casa del cliente (`PaymentAllocator::distance`).
+- Anular (`payments-void`) pide motivo y devuelve lo abonado a las cuotas; un crédito pagado vuelve a activo. No se borra nada.
+- `payments/day` arma la ruta del día: pendientes (vencido + hoy, ordenados por atraso y distancia si llega la ubicación) y hechos (pagó o no pagó). `payments/context/{loanId}` trae crédito con cuotas, configuración, medios y motivos de "no pagó".
+- Permisos: `payments-create` (cobrar), `payments-list`, `payments-void`. El recibo (`payments/show`) sirve con cualquiera de los dos primeros; los pagos de un crédito, con `payments-list` o `loans-show`.
+
 ### Sesión al día y tiempo real
 
 - `GET auth/me` devuelve lo mismo que el login (usuario, permisos, roles, rutas, negocio) sin token nuevo. La app lo llama al volver, cada 5 minutos y cuando recibe un aviso.
