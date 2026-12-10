@@ -4,7 +4,9 @@ namespace App\Http\Modules\CollectionRoutes\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
+use App\Http\Modules\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 class CollectionRouteRepository extends BaseRepository
 {
@@ -26,6 +28,17 @@ class CollectionRouteRepository extends BaseRepository
     public function getById(string $id): ?CollectionRoute
     {
         return $this->collectionRoute->newQuery()->with('users:id,name')->where('id', $id)->first();
+    }
+
+    /** Rutas activas en las que trabaja el usuario: todas con `routes-all-access`; si no, las que tiene asignadas. */
+    public function getForUser(User $user): Collection
+    {
+        return $this->collectionRoute->newQuery()
+            ->select(['collection_routes.id', 'collection_routes.name', 'collection_routes.color'])
+            ->where('is_active', true)
+            ->unless($user->can('routes-all-access'), fn ($query) => $query->whereHas('users', fn ($users) => $users->where('users.id', $user->id)))
+            ->orderBy('name')
+            ->get();
     }
 
     public function syncCollectors(CollectionRoute $route, array $userIds): void

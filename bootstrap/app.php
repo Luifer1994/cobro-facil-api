@@ -2,6 +2,7 @@
 
 use App\Exceptions\Handler;
 use App\Http\Middleware\InitializeTenancyByHeader;
+use App\Http\Middleware\SetActiveRouteMiddleware;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Application;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'tenancy.header' => InitializeTenancyByHeader::class,
+            'route.active' => SetActiveRouteMiddleware::class,
         ]);
 
         // auth:api tiene prioridad sobre el resto y, si corre primero, busca el usuario

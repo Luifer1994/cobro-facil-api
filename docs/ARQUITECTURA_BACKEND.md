@@ -122,6 +122,18 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - Alta de negocio: la hace el dueño de la plataforma (`super-admin`, sin negocio) desde "Negocios" en la app (`/api/tenants/*`, permisos `tenants-*` solo en `PermissionCatalog::CENTRAL`). Un negocio lleva nombre, documento (NIT con dígito de verificación, CC o CE; único, formato en `App\Support\DocumentNumber`), celular de 10 dígitos y un solo correo: el del negocio y el acceso de su administrador (al editar no cambia). `php artisan tenant:create "Nombre" correo clave --document=900123456-7 --phone=3001234567` hace lo mismo desde la consola. No hay registro público.
 - `CACHE_STORE=file`. Con `database`, Spatie busca una tabla `cache` en la base del negocio.
 
+### Ruta activa
+
+- Cada usuario trabaja en una ruta a la vez, como la sede de Blyfast. La sesión (`SessionPresenter`) trae `routes`: todas las rutas activas si tiene `routes-all-access` (dueño y Administrador); si no, solo las que tiene asignadas.
+- La app manda la elegida en `X-Route-ID`. El middleware `route.active` (`SetActiveRouteMiddleware`) la valida contra las rutas del usuario, si no viene o no es suya usa la primera, y la deja en `app('active_route_id')`. Sin rutas responde 403.
+- Lo que es de una ruta (créditos, cobros, caja) lleva `route.active` y filtra por `app('active_route_id')`. Lo que es del negocio no.
+- Los clientes son del negocio, no de una ruta: la cédula no se repite en todo el negocio. Un cliente está en una ruta porque tiene un crédito en ella, y puede estar en varias. Antes de registrar se busca por cédula (`clients/find-by-document/{cedula}`, 404 si no existe).
+
+### Festivos
+
+- Vienen de la API pública Nager.Date (`App\Support\NagerHolidayClient`) y se guardan en la tabla central `holidays`. `php artisan holidays:sync [años…]` trae el año actual y los dos siguientes; el scheduler lo corre el día 1 de cada mes, así que en producción tiene que correr `schedule:run` (cron) o `schedule:work`.
+- `GET holidays/{año}` devuelve `[{ date, name }]`. Si el año no está guardado lo trae en ese momento.
+
 ## 8. Checklist de un caso de uso nuevo
 
 1. Repository con la consulta, con nombre de intención.

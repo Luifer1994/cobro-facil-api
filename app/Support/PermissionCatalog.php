@@ -54,6 +54,13 @@ class PermissionCatalog
         ['name' => 'routes-show', 'group' => 'routes', 'label' => 'Ver una ruta'],
         ['name' => 'routes-create', 'group' => 'routes', 'label' => 'Crear rutas'],
         ['name' => 'routes-update', 'group' => 'routes', 'label' => 'Editar rutas'],
+        // Sin este permiso el usuario solo trabaja (y cambia) entre las rutas que tiene asignadas.
+        ['name' => 'routes-all-access', 'group' => 'routes', 'label' => 'Trabajar en todas las rutas'],
+        ['name' => 'clients-list', 'group' => 'clients', 'label' => 'Ver clientes'],
+        ['name' => 'clients-show', 'group' => 'clients', 'label' => 'Ver la ficha de un cliente'],
+        ['name' => 'clients-create', 'group' => 'clients', 'label' => 'Registrar clientes'],
+        ['name' => 'clients-update', 'group' => 'clients', 'label' => 'Editar clientes'],
+        ['name' => 'clients-block', 'group' => 'clients', 'label' => 'Bloquear clientes'],
     ];
 
     /**
@@ -65,10 +72,14 @@ class PermissionCatalog
             'dashboard-view', 'users-list', 'users-show', 'users-create', 'users-update',
             'roles-list', 'roles-show', 'settings-show',
             'payment-methods-list', 'payment-methods-show', 'payment-methods-create', 'payment-methods-update',
-            'routes-list', 'routes-show', 'routes-create', 'routes-update',
+            'routes-list', 'routes-show', 'routes-create', 'routes-update', 'routes-all-access',
+            'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
         ],
-        'Supervisor' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show'],
-        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list'],
+        'Supervisor' => [
+            'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',
+            'clients-list', 'clients-show', 'clients-block',
+        ],
+        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update'],
     ];
 
     public const GROUP_LABELS = [
@@ -79,5 +90,6 @@ class PermissionCatalog
         'settings' => 'Configuración',
         'payment-methods' => 'Medios de pago',
         'routes' => 'Rutas',
+        'clients' => 'Clientes',
     ];
 }
