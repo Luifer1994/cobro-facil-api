@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Sync\Support;
 
 use App\Http\Modules\Sync\Handlers\ClientCreateHandler;
+use App\Http\Modules\Sync\Handlers\ClientLocateHandler;
 use App\Http\Modules\Sync\Handlers\ClientUpdateHandler;
 use App\Http\Modules\Sync\Handlers\CommandHandler;
 use App\Http\Modules\Sync\Handlers\ExpenseCreateHandler;
@@ -20,6 +21,7 @@ class CommandHandlers
         'payment.no_pay' => PaymentNoPayHandler::class,
         'client.create' => ClientCreateHandler::class,
         'client.update' => ClientUpdateHandler::class,
+        'client.locate' => ClientLocateHandler::class,
         'loan.create' => LoanCreateHandler::class,
         'loan.renew' => LoanRenewHandler::class,
         'expense.create' => ExpenseCreateHandler::class,

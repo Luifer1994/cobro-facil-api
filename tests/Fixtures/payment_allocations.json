@@ -1,0 +1,19 @@
+{
+  "about": "Casos de reparto de pagos. Los mismos en la app (tests/lib/allocator.test.js) y en el API (tests/Unit/PaymentAllocatorFixtureTest.php).",
+  "installments": [
+    { "number": 1, "due_date": "2026-12-08", "amount": 20000, "paid": 20000 },
+    { "number": 2, "due_date": "2026-12-09", "amount": 20000, "paid": 5000 },
+    { "number": 3, "due_date": "2026-12-10", "amount": 20000, "paid": 0 },
+    { "number": 4, "due_date": "2026-12-11", "amount": 20000, "paid": 0 },
+    { "number": 5, "due_date": "2026-12-12", "amount": 20000, "paid": 0 },
+    { "number": 6, "due_date": "2026-12-14", "amount": 20000, "paid": 0 }
+  ],
+  "cases": [
+    { "name": "primero lo atrasado y lo de hoy", "amount": 35000, "today": "2026-12-10", "mode": "next", "expected": [{ "number": 2, "amount": 15000 }, { "number": 3, "amount": 20000 }] },
+    { "name": "un abono parcial se queda en la más vieja", "amount": 5000, "today": "2026-12-10", "mode": "next", "expected": [{ "number": 2, "amount": 5000 }] },
+    { "name": "lo que sobra va a las siguientes", "amount": 60000, "today": "2026-12-10", "mode": "next", "expected": [{ "number": 2, "amount": 15000 }, { "number": 3, "amount": 20000 }, { "number": 4, "amount": 20000 }, { "number": 5, "amount": 5000 }] },
+    { "name": "lo que sobra va a las últimas", "amount": 60000, "today": "2026-12-10", "mode": "last", "expected": [{ "number": 2, "amount": 15000 }, { "number": 3, "amount": 20000 }, { "number": 6, "amount": 20000 }, { "number": 5, "amount": 5000 }] },
+    { "name": "todo el saldo", "amount": 95000, "today": "2026-12-10", "mode": "next", "expected": [{ "number": 2, "amount": 15000 }, { "number": 3, "amount": 20000 }, { "number": 4, "amount": 20000 }, { "number": 5, "amount": 20000 }, { "number": 6, "amount": 20000 }] },
+    { "name": "sin nada vencido todo es adelanto", "amount": 30000, "today": "2026-12-07", "mode": "next", "expected": [{ "number": 2, "amount": 15000 }, { "number": 3, "amount": 15000 }] }
+  ]
+}
