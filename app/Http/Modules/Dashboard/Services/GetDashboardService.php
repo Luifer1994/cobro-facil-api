@@ -75,10 +75,13 @@ class GetDashboardService extends BaseService
         $visited = $this->dashboardRepository->visitedLoans($routeIds, $from, $to);
         $pendingLoans = $owed->reject(fn ($row) => isset($visited[$row->loan_id]));
 
+        // Igual que "Cobrar hoy" (GetDayPaymentService): lo que falta es de los que no se han visitado.
+        $pending = (int) $pendingLoans->sum('owed');
+
         return [
             'collected' => $collected,
-            'pending' => (int) $owed->sum('owed'),
-            'goal' => $collected + (int) $owed->sum('owed'),
+            'pending' => $pending,
+            'goal' => $collected + $pending,
             'visits' => count($visited) + $pendingLoans->count(),
             'visited' => count($visited),
             'loaned' => $can('loans-list') ? $this->dashboardRepository->loanedBetween($routeIds, $from, $to) : null,
