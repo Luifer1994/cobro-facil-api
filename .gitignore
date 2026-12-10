@@ -28,3 +28,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Cuenta de servicio de Firebase (notificaciones): nunca en git.
+/storage/firebase/
+*firebase-adminsdk*.json

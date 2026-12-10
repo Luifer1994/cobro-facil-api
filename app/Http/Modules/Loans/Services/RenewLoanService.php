@@ -4,7 +4,9 @@ namespace App\Http\Modules\Loans\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Loans\Models\Loan;
+use App\Http\Modules\Loans\Notifications\LoanPendingApprovalNotification;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
+use App\Http\Modules\Push\Support\Push;
 use App\Support\Money;
 use App\Support\Result;
 
@@ -49,6 +51,10 @@ class RenewLoanService extends BaseService
                 $prepared->getData(),
                 $needsApproval ? null : $previous,
             );
+
+            if ($needsApproval) {
+                Push::notify(new LoanPendingApprovalNotification($loan));
+            }
 
             return Result::success(
                 message: $needsApproval

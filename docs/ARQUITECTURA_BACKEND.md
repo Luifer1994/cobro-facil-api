@@ -152,6 +152,15 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - Canales privados en `routes/channels.php` (se cargan en `AppServiceProvider`): `tenant.{negocio}` y `tenant.{negocio}.user.{usuario}`. Los firma `POST auth/broadcasting` con el JWT y `X-Tenant-ID`.
 - `SessionNotifier` (después del commit) emite `session.changed`: al editar un rol (a todo el negocio, con los roles afectados), al editar o desactivar un usuario (a ese usuario) y al crear o editar rutas (a todo el negocio). Si Reverb no responde solo deja un aviso en el log.
 
+### Notificaciones push (Firebase)
+
+- Módulo `Push` (el de Blyfast): `kreait/firebase-php`, `PushGatewayFactory` elige `FirebasePushGateway` si hay `FIREBASE_CREDENTIALS` (cuenta de servicio del proyecto `cobro-facil-99ab8`: `base64:` + JSON, el JSON o la ruta del archivo) y `NullPushGateway` si no, así que local y tests no envían nada.
+- `device_tokens` vive en la base del negocio: un token por celular; si otra cuenta entra en ese celular, pasa a ella. Firebase devuelve los tokens muertos y se borran solos.
+- `POST auth/devices` y `POST auth/devices/remove` (`tenancy.header` + `auth:api`): van bajo `auth/` porque son de la sesión, como `auth/me`.
+- Un aviso nuevo es una clase que implementa `PushNotification` (`recipients()` y `message()`) y se envía con `Push::notify(...)` después de guardar. Nunca rompe la acción: si falla, queda en el log. Sale por `SendPushJob` (con `QUEUE_CONNECTION=sync` en el mismo request; con una cola real, con reintentos y el negocio activo).
+- Avisos actuales (`Loans/Notifications`): crédito por aprobar → a quienes tienen `loans-approve` en esa ruta, menos quien lo pidió; aprobado o rechazado → a quien lo pidió, si no fue quien lo revisó. Abren `/loans/{id}` en la app.
+- Reverb sigue siendo el tiempo real con la app abierta; push es para cuando está cerrada o en segundo plano.
+
 ### Permisos por contexto
 
 - `*-list` es tener el módulo. Lo que un flujo necesita de otro módulo se permite con el permiso del flujo: buscar por cédula y registrar clientes también con `loans-create`; ver un cliente también con `loans-create|loans-renew`.

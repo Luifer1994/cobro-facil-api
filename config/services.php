@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Notificaciones nativas (Firebase Cloud Messaging). Sin credenciales no se envía nada.
+    // Acepta `base64:` + el JSON de la cuenta de servicio, el JSON o la ruta del archivo.
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

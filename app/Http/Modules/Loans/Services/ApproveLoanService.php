@@ -4,7 +4,9 @@ namespace App\Http\Modules\Loans\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Loans\Models\Loan;
+use App\Http\Modules\Loans\Notifications\LoanReviewedNotification;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
+use App\Http\Modules\Push\Support\Push;
 use App\Support\Result;
 
 /**
@@ -56,6 +58,8 @@ class ApproveLoanService extends BaseService
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ], $prepared->getData(), $previous);
+
+            Push::notify(new LoanReviewedNotification($approved));
 
             return Result::success(message: "Aprobado: {$approved->code()} ya se puede entregar.", data: ['id' => $approved->id, 'status' => $approved->status]);
         } catch (\Throwable $th) {

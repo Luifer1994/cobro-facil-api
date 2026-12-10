@@ -6,6 +6,7 @@ use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Users\Models\User;
 use App\Support\LoginIdentifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class UserRepository extends BaseRepository
 {
@@ -53,6 +54,23 @@ class UserRepository extends BaseRepository
     public function syncRoutes(User $user, array $routeIds): void
     {
         $user->routes()->sync($routeIds);
+    }
+
+    /**
+     * Cuentas activas que tienen un permiso y trabajan en esa ruta (todas con `routes-all-access`). Para avisos:
+     * los negocios tienen pocas cuentas, así que se revisa el permiso en PHP (roles y permisos directos).
+     *
+     * @return Collection<int, User>
+     */
+    public function getActiveWithPermissionOnRoute(string $permission, string $routeId): Collection
+    {
+        return $this->userModel->newQuery()
+            ->where('is_active', true)
+            ->with('routes:id')
+            ->get()
+            ->filter(fn (User $user): bool => $user->can($permission)
+                && ($user->can('routes-all-access') || $user->routes->contains('id', $routeId)))
+            ->values();
     }
 
     /** Las rutas solo existen en la base de un negocio. */

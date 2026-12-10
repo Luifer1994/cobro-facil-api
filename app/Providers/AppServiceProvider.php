@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Http\Modules\Push\Contracts\PushGatewayInterface;
+use App\Http\Modules\Push\Factories\PushGatewayFactory;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Notificaciones nativas: Firebase con credenciales en el .env; si no, apagadas.
+        $this->app->singleton(PushGatewayInterface::class, fn () => PushGatewayFactory::make());
     }
 
     public function boot(): void
