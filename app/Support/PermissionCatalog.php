@@ -16,6 +16,15 @@ class PermissionCatalog
         ['name' => 'tenants-show', 'group' => 'tenants', 'label' => 'Ver un negocio'],
         ['name' => 'tenants-create', 'group' => 'tenants', 'label' => 'Registrar negocios'],
         ['name' => 'tenants-update', 'group' => 'tenants', 'label' => 'Editar negocios'],
+        // El equipo de la plataforma (soporte, ventas…): mismos módulos que en un negocio.
+        ['name' => 'users-list', 'group' => 'users', 'label' => 'Ver usuarios'],
+        ['name' => 'users-show', 'group' => 'users', 'label' => 'Ver un usuario'],
+        ['name' => 'users-create', 'group' => 'users', 'label' => 'Crear usuarios'],
+        ['name' => 'users-update', 'group' => 'users', 'label' => 'Editar usuarios'],
+        ['name' => 'roles-list', 'group' => 'roles', 'label' => 'Ver roles'],
+        ['name' => 'roles-show', 'group' => 'roles', 'label' => 'Ver un rol'],
+        ['name' => 'roles-create', 'group' => 'roles', 'label' => 'Crear roles'],
+        ['name' => 'roles-update', 'group' => 'roles', 'label' => 'Editar roles'],
     ];
 
     public const TENANT = [

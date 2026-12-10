@@ -40,6 +40,14 @@ class UpdateUserService extends BaseService
                 return Result::failure(error: 'No puedes desactivar tu propio usuario');
             }
 
+            $currentRoleId = $current->roles->first()?->id;
+            if (auth()->id() === $current->id && (int) $data['role_id'] !== (int) $currentRoleId) {
+                DB::rollBack();
+                DB::connection('central')->rollBack();
+
+                return Result::failure(error: 'No puedes cambiar tu propio rol: pídeselo a otro administrador');
+            }
+
             $payload = [
                 'name' => $data['name'],
                 'email' => mb_strtolower($data['email']),
@@ -53,12 +61,14 @@ class UpdateUserService extends BaseService
             $role = $this->roleRepository->findOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
-            $this->tenantUserEmailRepository->sync(
-                (string) tenancy()->tenant->getTenantKey(),
-                $user->email,
-                (bool) $user->is_active,
-                $current->email
-            );
+            if (tenancy()->initialized) {
+                $this->tenantUserEmailRepository->sync(
+                    (string) tenancy()->tenant->getTenantKey(),
+                    $user->email,
+                    (bool) $user->is_active,
+                    $current->email
+                );
+            }
 
             DB::commit();
             DB::connection('central')->commit();

@@ -12,6 +12,8 @@ class RoleResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            // super-admin siempre tiene todos los permisos (lo resincroniza el seeder): no se edita.
+            'is_protected' => $this->name === 'super-admin',
             'permissions' => $this->permissions->map(fn ($permission) => [
                 'id' => $permission->id,
                 'name' => $permission->name,

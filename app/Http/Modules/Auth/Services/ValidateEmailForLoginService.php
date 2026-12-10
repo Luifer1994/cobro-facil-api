@@ -18,7 +18,8 @@ class ValidateEmailForLoginService extends BaseService
     {
         $rows = $this->tenantUserEmailRepository->activeByEmail($data['email']);
         $central = $this->userRepository->getByEmail($data['email']);
-        $isAdmin = (bool) ($central && $central->hasRole('super-admin'));
+        // Todo usuario activo de la base central es del equipo de la plataforma: entra al panel central.
+        $isAdmin = (bool) ($central && $central->is_active);
 
         $tenants = $rows->map(fn ($row) => $row->tenant?->toLimitedArray())->filter()->values();
 

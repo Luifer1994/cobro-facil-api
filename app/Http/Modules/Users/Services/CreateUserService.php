@@ -34,11 +34,14 @@ class CreateUserService extends BaseService
             $role = $this->roleRepository->findOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
-            $this->tenantUserEmailRepository->sync(
-                (string) tenancy()->tenant->getTenantKey(),
-                $user->email,
-                (bool) $user->is_active
-            );
+            // En un negocio, el correo entra al índice central para el login. En el panel central no hace falta.
+            if (tenancy()->initialized) {
+                $this->tenantUserEmailRepository->sync(
+                    (string) tenancy()->tenant->getTenantKey(),
+                    $user->email,
+                    (bool) $user->is_active
+                );
+            }
 
             DB::commit();
             DB::connection('central')->commit();

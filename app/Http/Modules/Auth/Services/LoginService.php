@@ -33,10 +33,6 @@ class LoginService extends BaseService
                 return Result::failure(error: 'Este negocio no está activo');
             }
 
-            if (! tenancy()->initialized && ! $user->hasRole('super-admin')) {
-                return Result::failure(error: 'Credenciales incorrectas');
-            }
-
             /** @var JWTGuard $guard */
             $guard = auth();
             $token = $guard->login($user);
