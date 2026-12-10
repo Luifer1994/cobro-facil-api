@@ -16,14 +16,14 @@ class CollectionRoute extends BaseModel
     protected $fillable = [
         'name',
         'color',
-        'daily_goal',
-        'loan_limit',
+        'max_loan_amount',
+        'max_portfolio',
         'is_active',
     ];
 
     protected $casts = [
-        'daily_goal' => 'integer',
-        'loan_limit' => 'integer',
+        'max_loan_amount' => 'integer',
+        'max_portfolio' => 'integer',
         'is_active' => 'boolean',
     ];
 

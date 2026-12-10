@@ -13,8 +13,8 @@ class CollectionRouteResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'color' => $this->color,
-            'daily_goal' => (int) $this->daily_goal,
-            'loan_limit' => $this->loan_limit,
+            'max_loan_amount' => $this->max_loan_amount,
+            'max_portfolio' => $this->max_portfolio,
             'is_active' => (bool) $this->is_active,
             'collectors' => $this->whenLoaded('users', fn () => $this->users->map(fn ($user) => [
                 'id' => $user->id,

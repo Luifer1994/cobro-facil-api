@@ -26,8 +26,8 @@ class UpdateCollectionRouteService extends BaseService
             $route = $this->collectionRouteRepository->update($id, [
                 'name' => trim($data['name']),
                 'color' => $data['color'],
-                'daily_goal' => (int) $data['daily_goal'],
-                'loan_limit' => $data['loan_limit'] ?? null,
+                'max_loan_amount' => $data['max_loan_amount'] ?? null,
+                'max_portfolio' => $data['max_portfolio'] ?? null,
                 'is_active' => (bool) ($data['is_active'] ?? true),
             ]);
             $this->collectionRouteRepository->syncCollectors($route, $data['user_ids'] ?? []);
