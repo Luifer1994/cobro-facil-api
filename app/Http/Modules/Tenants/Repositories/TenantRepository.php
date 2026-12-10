@@ -4,6 +4,7 @@ namespace App\Http\Modules\Tenants\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Tenants\Models\Tenant;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class TenantRepository extends BaseRepository
 {
@@ -20,5 +21,24 @@ class TenantRepository extends BaseRepository
     public function findBySlug(string $slug): ?Tenant
     {
         return $this->tenantModel->newQuery()->where('slug', $slug)->first();
+    }
+
+    public function getAll(int $limit, ?string $search, ?bool $active): LengthAwarePaginator
+    {
+        return $this->tenantModel->newQuery()
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'ilike', "%{$search}%")
+                        ->orWhere('slug', 'ilike', "%{$search}%");
+                });
+            })
+            ->when($active !== null, fn ($query) => $query->where('is_active', $active))
+            ->orderByDesc('created_at')
+            ->paginate($limit);
+    }
+
+    public function getById(string $id): ?Tenant
+    {
+        return $this->tenantModel->newQuery()->where('id', $id)->first();
     }
 }

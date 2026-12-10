@@ -18,4 +18,6 @@ php artisan migrate --seed
 
 Accesos sembrados, contraseña `password`: `demo@cobrofacil.test` (negocio Demo) y `admin@cobrofacil.test` (panel central).
 
-Otro negocio: `php artisan tenant:create "Nombre" correo@dominio.com clave`.
+No hay registro público. Los negocios los registra el dueño de la plataforma (`admin@cobrofacil.test`) en "Negocios" de la app, o por consola: `php artisan tenant:create "Nombre" correo@dominio.com clave`.
+
+Solo español: `APP_LOCALE=es` y los mensajes de validación en `lang/es`.

@@ -109,7 +109,7 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - `Tenant` y `tenant_user_emails` viven en la conexión `central`.
 - Manda el claim `tenant_id` del JWT. Si no viene, se usa `X-Tenant-ID`.
 - `tenancy()->end()` al terminar, para vaciar la caché de permisos de Spatie.
-- Alta de negocio: `php artisan tenant:create`. No hay registro público.
+- Alta de negocio: la hace el dueño de la plataforma (`super-admin`, sin negocio) desde "Negocios" en la app (`/api/tenants/*`, permisos `tenants-*` solo en `PermissionCatalog::CENTRAL`). `php artisan tenant:create` hace lo mismo desde la consola. No hay registro público.
 - `CACHE_STORE=file`. Con `database`, Spatie busca una tabla `cache` en la base del negocio.
 
 ## 8. Checklist de un caso de uso nuevo

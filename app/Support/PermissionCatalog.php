@@ -12,6 +12,10 @@ class PermissionCatalog
 {
     public const CENTRAL = [
         ['name' => 'dashboard-view', 'group' => 'dashboard', 'label' => 'Ver inicio'],
+        ['name' => 'tenants-list', 'group' => 'tenants', 'label' => 'Ver negocios'],
+        ['name' => 'tenants-show', 'group' => 'tenants', 'label' => 'Ver un negocio'],
+        ['name' => 'tenants-create', 'group' => 'tenants', 'label' => 'Registrar negocios'],
+        ['name' => 'tenants-update', 'group' => 'tenants', 'label' => 'Editar negocios'],
     ];
 
     public const TENANT = [
@@ -28,6 +32,7 @@ class PermissionCatalog
 
     public const GROUP_LABELS = [
         'dashboard' => 'Inicio',
+        'tenants' => 'Negocios',
         'users' => 'Usuarios',
         'roles' => 'Roles',
     ];
