@@ -14,6 +14,7 @@ class TenantResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'is_active' => (bool) $this->is_active,
+            'users_count' => (int) ($this->users_count ?? 0),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

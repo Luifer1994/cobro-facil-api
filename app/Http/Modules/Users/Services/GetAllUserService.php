@@ -14,7 +14,12 @@ class GetAllUserService extends BaseService
     public function execute(array $data): Result
     {
         try {
-            $users = $this->userRepository->getAll((int) ($data['limit'] ?? 10), $data['search'] ?? null);
+            $users = $this->userRepository->getAll(
+                (int) ($data['limit'] ?? 10),
+                $data['search'] ?? null,
+                isset($data['role_id']) ? (int) $data['role_id'] : null,
+                isset($data['active']) ? (bool) $data['active'] : null,
+            );
             $users->setCollection(
                 $users->getCollection()->map(fn ($user) => (new UserResource($user))->resolve())
             );

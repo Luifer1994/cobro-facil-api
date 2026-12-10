@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Tenants\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
@@ -27,6 +28,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public static function getCustomColumns(): array
     {
         return ['id', 'name', 'slug', 'is_active'];
+    }
+
+    public function userEmails(): HasMany
+    {
+        return $this->hasMany(TenantUserEmail::class, 'tenant_id');
     }
 
     public function toLimitedArray(): array

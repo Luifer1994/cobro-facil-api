@@ -18,7 +18,7 @@ class UserRepository extends BaseRepository
         return $this->userModel->newQuery()->where('email', mb_strtolower($email))->first();
     }
 
-    public function getAll(int $limit, ?string $search): LengthAwarePaginator
+    public function getAll(int $limit, ?string $search, ?int $roleId = null, ?bool $active = null): LengthAwarePaginator
     {
         return $this->userModel->newQuery()
             ->with('roles:id,name')
@@ -28,6 +28,8 @@ class UserRepository extends BaseRepository
                         ->orWhere('email', 'ilike', "%{$search}%");
                 });
             })
+            ->when($roleId, fn ($query) => $query->whereHas('roles', fn ($roles) => $roles->where('id', $roleId)))
+            ->when($active !== null, fn ($query) => $query->where('is_active', $active))
             ->orderBy('name')
             ->paginate($limit);
     }
