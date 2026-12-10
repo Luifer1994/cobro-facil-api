@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Modules\Loans\Services;
+
+use App\Http\Bases\BaseService;
+use App\Http\Modules\Loans\Repositories\LoanRepository;
+use App\Support\Result;
+
+/** Presta en la ruta activa. Si pasa el tope de quien presta queda por aprobar y todavía no se entrega. */
+class CreateLoanService extends BaseService
+{
+    public function __construct(
+        private LoanRepository $loanRepository,
+        private PrepareLoanService $prepareLoanService,
+    ) {}
+
+    public function execute(array $data): Result
+    {
+        try {
+            $prepared = $this->prepareLoanService->execute([...$data, 'route_id' => app('active_route_id')]);
+            if (! $prepared->isSuccess()) {
+                return $prepared;
+            }
+
+            ['attributes' => $attributes, 'installments' => $installments, 'needs_approval' => $needsApproval] = $prepared->getData();
+            $loan = $this->loanRepository->createWithInstallments([...$attributes, 'created_by' => auth()->id()], $installments);
+
+            return Result::success(
+                message: $needsApproval ? "Crédito {$loan->code()} enviado a aprobación: pasa tu tope por préstamo." : "Crédito {$loan->code()} creado.",
+                data: ['id' => $loan->id, 'code' => $loan->code(), 'status' => $loan->status],
+                code: 201,
+            );
+        } catch (\Throwable $th) {
+            return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
+        }
+    }
+}

@@ -5,6 +5,7 @@ namespace App\Http\Modules\PaymentMethods\Repositories;
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 class PaymentMethodRepository extends BaseRepository
 {
@@ -31,6 +32,16 @@ class PaymentMethodRepository extends BaseRepository
     public function getById(string $id): ?PaymentMethod
     {
         return $this->paymentMethod->newQuery()->where('id', $id)->first();
+    }
+
+    /** Medios activos para elegir al entregar o cobrar, en el orden del negocio. */
+    public function getActive(): Collection
+    {
+        return $this->paymentMethod->newQuery()
+            ->select(['id', 'name', 'is_system', 'logo_url'])
+            ->where('is_active', true)
+            ->orderBy('sort')
+            ->get();
     }
 
     public function ensureCash(): PaymentMethod

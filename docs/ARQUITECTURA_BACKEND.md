@@ -134,6 +134,22 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 - Vienen de la API pública Nager.Date (`App\Support\NagerHolidayClient`) y se guardan en la tabla central `holidays`. `php artisan holidays:sync [años…]` trae el año actual y los dos siguientes; el scheduler lo corre el día 1 de cada mes, así que en producción tiene que correr `schedule:run` (cron) o `schedule:work`.
 - `GET holidays/{año}` devuelve `[{ date, name }]`. Si el año no está guardado lo trae en ese momento.
 
+### Créditos
+
+- El plan de cuotas se calcula en `App\Support\LoanCalculator` y tiene que dar lo mismo que `src/lib/loan` de la app: `schedule()` arma las cuotas (días sin cobro, festivos y redondeo) y `status()` dice cuánto se debe hoy y si va al día, atrasado o en mora. `tests/Unit/LoanCalculatorTest.php` compara contra `tests/Fixtures/loan_schedules.json`, que sale del JS. Si cambias uno de los dos, regenera el fixture con `lib/loan` y corre el test.
+- El "hoy" del negocio es `App\Support\BusinessDate::today()` (America/Bogota); el servidor corre en UTC. Montos para mensajes: `App\Support\Money::format()`.
+- Un cliente tiene como mucho un crédito abierto (por aprobar o activo) por ruta. Para prestarle más se renueva: el nuevo monto tiene que ser mayor que el saldo, se le entrega la diferencia y el anterior queda `renewed`.
+- `PrepareLoanService` valida todo antes de crear, renovar o aprobar: cliente sin bloquear, ruta activa, frecuencia habilitada, interés permitido (si quien presta no lo puede cambiar, va uno de la configuración), medio de pago activo, tope por préstamo y tope en la calle de la ruta.
+- Si el monto pasa el `loan_limit` de quien presta y no tiene `loans-approve`, el crédito queda `pending` y en una renovación el anterior sigue activo. Al aprobar, el plan se recalcula desde ese día y recién ahí se cierra el anterior. Rechazar guarda el motivo; no se borra nada.
+
+### Créditos
+
+- El plan de cuotas se calcula en `App\Support\LoanCalculator` y tiene que dar lo mismo que `src/lib/loan` de la app: `schedule()` arma las cuotas (días sin cobro, festivos y redondeo) y `status()` dice cuánto se debe hoy y si va al día, atrasado o en mora. `tests/Unit/LoanCalculatorTest.php` compara contra `tests/Fixtures/loan_schedules.json`, que sale del JS. Si cambias uno de los dos, regenera el fixture con `lib/loan` y corre el test.
+- El "hoy" del negocio es `App\Support\BusinessDate::today()` (America/Bogota); el servidor corre en UTC. Montos para mensajes: `App\Support\Money::format()`.
+- Un cliente tiene como mucho un crédito abierto (por aprobar o activo) por ruta. Para prestarle más se renueva: el nuevo monto tiene que ser mayor que el saldo, se le entrega la diferencia y el anterior queda `renewed`.
+- `PrepareLoanService` valida todo antes de crear, renovar o aprobar: cliente sin bloquear, ruta activa, frecuencia habilitada, interés permitido (si quien presta no lo puede cambiar, va uno de la configuración), medio de pago activo, tope por préstamo y tope en la calle de la ruta.
+- Si el monto pasa el `loan_limit` de quien presta y no tiene `loans-approve`, el crédito queda `pending` y en una renovación el anterior sigue activo. Al aprobar, el plan se recalcula desde ese día y recién ahí se cierra el anterior. Rechazar guarda el motivo; no se borra nada.
+
 ## 8. Checklist de un caso de uso nuevo
 
 1. Repository con la consulta, con nombre de intención.

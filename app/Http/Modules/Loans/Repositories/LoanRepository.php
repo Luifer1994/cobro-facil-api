@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Http\Modules\Loans\Repositories;
+
+use App\Http\Bases\BaseRepository;
+use App\Http\Modules\Loans\Models\Loan;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class LoanRepository extends BaseRepository
+{
+    private const LIST_RELATIONS = ['client:id,name,document_number,phone,photo_url', 'route:id,name,color', 'installments'];
+
+    public function __construct(protected Loan $loan)
+    {
+        parent::__construct($loan);
+    }
+
+    /**
+     * Créditos de la ruta. filter: active | pending | late | mora | paid | renewed | rejected | all.
+     * late y mora salen de las cuotas vencidas a `today` contra el umbral de mora del negocio.
+     */
+    public function getAll(string $routeId, int $limit, ?string $search, string $filter, string $today, int $overdueAfter): LengthAwarePaginator
+    {
+        $overdue = fn ($query) => $query->where('due_date', '<', $today)->whereColumn('paid', '<', 'amount');
+
+        return $this->loan->newQuery()
+            ->with(self::LIST_RELATIONS)
+            ->where('collection_route_id', $routeId)
+            ->when($filter === 'active', fn ($query) => $query->where('status', Loan::STATUS_ACTIVE))
+            ->when($filter === 'late', fn ($query) => $query->where('status', Loan::STATUS_ACTIVE)
+                ->whereHas('installments', $overdue)
+                ->whereHas('installments', $overdue, '<', max(1, $overdueAfter)))
+            ->when($filter === 'mora', fn ($query) => $query->where('status', Loan::STATUS_ACTIVE)
+                ->whereHas('installments', $overdue, '>=', max(1, $overdueAfter)))
+            ->when(in_array($filter, ['pending', 'paid', 'renewed', 'rejected'], true), fn ($query) => $query->where('status', $filter))
+            ->when($search, fn ($query) => $this->search($query, $search))
+            ->orderByDesc('number')
+            ->paginate($limit);
+    }
+
+    /** Cifras de la ruta: capital prestado y lo que falta por cobrar de los activos, lo vencido y los que esperan aprobación. */
+    public function summary(string $routeId, string $today): array
+    {
+        $active = $this->installmentsOf($routeId, [Loan::STATUS_ACTIVE]);
+
+        return [
+            'lent' => (int) $this->loan->newQuery()->where('collection_route_id', $routeId)->where('status', Loan::STATUS_ACTIVE)->sum('amount'),
+            'outstanding' => (int) (clone $active)->sum(DB::raw('loan_installments.amount - loan_installments.paid')),
+            'overdue' => (int) (clone $active)->where('loan_installments.due_date', '<', $today)->sum(DB::raw('loan_installments.amount - loan_installments.paid')),
+            'active' => $this->loan->newQuery()->where('collection_route_id', $routeId)->where('status', Loan::STATUS_ACTIVE)->count(),
+            'pending' => $this->loan->newQuery()->where('collection_route_id', $routeId)->where('status', Loan::STATUS_PENDING)->count(),
+        ];
+    }
+
+    /** Dinero en la calle de la ruta: lo que falta por cobrar de los créditos activos y por aprobar. */
+    public function portfolio(string $routeId, ?string $exceptLoanId = null): int
+    {
+        return (int) $this->installmentsOf($routeId, Loan::OPEN_STATUSES)
+            ->when($exceptLoanId, fn ($query) => $query->where('loans.id', '!=', $exceptLoanId))
+            ->sum(DB::raw('loan_installments.amount - loan_installments.paid'));
+    }
+
+    public function getById(string $id): ?Loan
+    {
+        return $this->loan->newQuery()
+            ->with([
+                'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked',
+                'route:id,name,color',
+                'installments',
+                'paymentMethod:id,name',
+                'creator:id,name',
+                'reviewer:id,name',
+                'renewedFrom:id,number',
+                'renewal:id,number,renewed_from_id',
+            ])
+            ->where('id', $id)
+            ->first();
+    }
+
+    /** Todos los créditos del cliente, en cualquier ruta: así se ve si ya debe en otra. */
+    public function getByClient(string $clientId): Collection
+    {
+        return $this->loan->newQuery()
+            ->with(['route:id,name,color', 'installments'])
+            ->where('client_id', $clientId)
+            ->orderByDesc('number')
+            ->get();
+    }
+
+    public function findOpenForClientInRoute(string $clientId, string $routeId, array $exceptLoanIds = []): ?Loan
+    {
+        return $this->loan->newQuery()
+            ->where('client_id', $clientId)
+            ->where('collection_route_id', $routeId)
+            ->whereIn('status', Loan::OPEN_STATUSES)
+            ->when($exceptLoanIds !== [], fn ($query) => $query->whereNotIn('id', $exceptLoanIds))
+            ->first();
+    }
+
+    /** Guarda el crédito con su plan de cuotas en una sola transacción. `renewed`: el anterior que queda cerrado como renovado. */
+    public function createWithInstallments(array $attributes, array $installments, ?Loan $renewed = null): Loan
+    {
+        return DB::transaction(function () use ($attributes, $installments, $renewed) {
+            $loan = $this->loan->newQuery()->create($attributes);
+            $loan->installments()->createMany($installments);
+            $renewed?->update(['status' => Loan::STATUS_RENEWED, 'closed_at' => now()]);
+
+            return $loan->refresh();
+        });
+    }
+
+    /** Al aprobar: el plan se vuelve a armar desde ese día y, si es una renovación, el anterior queda cerrado. */
+    public function activate(Loan $loan, array $attributes, array $installments, ?Loan $renewed): Loan
+    {
+        return DB::transaction(function () use ($loan, $attributes, $installments, $renewed) {
+            $loan->installments()->delete();
+            $loan->installments()->createMany($installments);
+            $loan->update($attributes);
+            $renewed?->update(['status' => Loan::STATUS_RENEWED, 'closed_at' => now()]);
+
+            return $loan->refresh();
+        });
+    }
+
+    public function updateStatus(Loan $loan, array $attributes): Loan
+    {
+        $loan->update($attributes);
+
+        return $loan->refresh();
+    }
+
+    private function installmentsOf(string $routeId, array $statuses): Builder
+    {
+        return $this->loan->newQuery()
+            ->join('loan_installments', 'loan_installments.loan_id', '=', 'loans.id')
+            ->where('loans.collection_route_id', $routeId)
+            ->whereIn('loans.status', $statuses);
+    }
+
+    private function search(Builder $query, string $search): void
+    {
+        $digits = preg_replace('/\D/', '', $search);
+        $query->where(function ($inner) use ($search, $digits) {
+            $inner->whereHas('client', fn ($client) => $client->where('name', 'ilike', "%{$search}%"));
+            if ($digits !== '') {
+                $inner->orWhereHas('client', fn ($client) => $client->where('document_number', 'like', "%{$digits}%"))
+                    ->orWhere('number', (int) $digits);
+            }
+        });
+    }
+}

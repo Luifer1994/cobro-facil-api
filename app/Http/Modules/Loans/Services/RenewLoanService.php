@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Modules\Loans\Services;
+
+use App\Http\Bases\BaseService;
+use App\Http\Modules\Loans\Models\Loan;
+use App\Http\Modules\Loans\Repositories\LoanRepository;
+use App\Support\Money;
+use App\Support\Result;
+
+/**
+ * Nuevo crédito que descuenta el saldo del anterior: se entrega la diferencia y el anterior queda "Renovado".
+ * Si el nuevo necesita aprobación, el anterior sigue activo hasta que lo aprueben.
+ */
+class RenewLoanService extends BaseService
+{
+    public function __construct(
+        private LoanRepository $loanRepository,
+        private PrepareLoanService $prepareLoanService,
+    ) {}
+
+    public function execute(string $id, array $data): Result
+    {
+        try {
+            $previous = $this->loanRepository->getById($id);
+            if (! $previous || $previous->collection_route_id !== app('active_route_id')) {
+                return Result::failure(error: 'No encontramos este crédito en la ruta en la que trabajas.', code: 404);
+            }
+            if ($previous->status !== Loan::STATUS_ACTIVE) {
+                return Result::failure(error: 'Solo se renueva un crédito activo.', code: 422);
+            }
+            if ($previous->renewal) {
+                return Result::failure(error: "Ya hay una renovación ({$previous->renewal->code()}) esperando aprobación.", code: 422);
+            }
+
+            $prepared = $this->prepareLoanService->execute([
+                ...$data,
+                'client_id' => $previous->client_id,
+                'route_id' => $previous->collection_route_id,
+                'renewing' => $previous,
+            ]);
+            if (! $prepared->isSuccess()) {
+                return $prepared;
+            }
+
+            ['attributes' => $attributes, 'installments' => $installments, 'needs_approval' => $needsApproval] = $prepared->getData();
+            $loan = $this->loanRepository->createWithInstallments(
+                [...$attributes, 'created_by' => auth()->id()],
+                $installments,
+                $needsApproval ? null : $previous,
+            );
+
+            return Result::success(
+                message: $needsApproval
+                    ? "Renovación {$loan->code()} enviada a aprobación."
+                    : "Crédito renovado: {$loan->code()}. Entrega ".Money::format($loan->delivered_amount).'.',
+                data: ['id' => $loan->id, 'code' => $loan->code(), 'status' => $loan->status],
+                code: 201,
+            );
+        } catch (\Throwable $th) {
+            return Result::failure(error: 'No pudimos renovar el crédito.', message: $th->getMessage());
+        }
+    }
+}

@@ -1,0 +1,1075 @@
+{
+  "holidays": {
+    "2026": [
+      {
+        "date": "2026-12-08",
+        "name": "Inmaculada Concepción"
+      },
+      {
+        "date": "2026-12-25",
+        "name": "Navidad"
+      }
+    ],
+    "2027": [
+      {
+        "date": "2027-01-01",
+        "name": "Año Nuevo"
+      },
+      {
+        "date": "2027-01-11",
+        "name": "Reyes Magos"
+      },
+      {
+        "date": "2027-03-22",
+        "name": "San José"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "terms": {
+        "amount": 1000000,
+        "interest_rate": 20,
+        "installments_count": 24,
+        "frequency": "diario",
+        "every_days": null,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2026-12-10"
+      },
+      "schedule": {
+        "amount": 1000000,
+        "interest_rate": 20,
+        "total": 1200000,
+        "interest": 200000,
+        "installment_amount": 50000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-11",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-12",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2026-12-14",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2026-12-15",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2026-12-16",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 6,
+            "due_date": "2026-12-17",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 7,
+            "due_date": "2026-12-18",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 8,
+            "due_date": "2026-12-19",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 9,
+            "due_date": "2026-12-21",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 10,
+            "due_date": "2026-12-22",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 11,
+            "due_date": "2026-12-23",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 12,
+            "due_date": "2026-12-24",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 13,
+            "due_date": "2026-12-26",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 14,
+            "due_date": "2026-12-28",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 15,
+            "due_date": "2026-12-29",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 16,
+            "due_date": "2026-12-30",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 17,
+            "due_date": "2026-12-31",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 18,
+            "due_date": "2027-01-02",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 19,
+            "due_date": "2027-01-04",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 20,
+            "due_date": "2027-01-05",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 21,
+            "due_date": "2027-01-06",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 22,
+            "due_date": "2027-01-07",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 23,
+            "due_date": "2027-01-08",
+            "amount": 50000,
+            "paid": 0
+          },
+          {
+            "number": 24,
+            "due_date": "2027-01-09",
+            "amount": 50000,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-12-10",
+        "end_date": "2027-01-09",
+        "term_days": 30,
+        "monthly_rate": 20,
+        "skipped": [
+          {
+            "date": "2026-12-13",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-20",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-25",
+            "reason": "Navidad"
+          },
+          {
+            "date": "2026-12-27",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2027-01-01",
+            "reason": "Año Nuevo"
+          },
+          {
+            "date": "2027-01-03",
+            "reason": "Día sin cobro"
+          }
+        ],
+        "frequency": "diario"
+      },
+      "status_on": "2026-12-18",
+      "status_paid": [
+        50000,
+        50000,
+        50000,
+        25000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": {
+        "overdue": 125000,
+        "overdue_count": 3,
+        "due_today": 50000,
+        "to_collect_today": 175000,
+        "balance": 1025000,
+        "paid": 175000,
+        "days_late": 3,
+        "state": "mora"
+      }
+    },
+    {
+      "terms": {
+        "amount": 500000,
+        "interest_rate": 20,
+        "installments_count": 24,
+        "frequency": "diario",
+        "every_days": null,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2026-11-30"
+      },
+      "schedule": {
+        "amount": 500000,
+        "interest_rate": 20,
+        "total": 600000,
+        "interest": 100000,
+        "installment_amount": 25000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-01",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-02",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2026-12-03",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2026-12-04",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2026-12-05",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 6,
+            "due_date": "2026-12-07",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 7,
+            "due_date": "2026-12-09",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 8,
+            "due_date": "2026-12-10",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 9,
+            "due_date": "2026-12-11",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 10,
+            "due_date": "2026-12-12",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 11,
+            "due_date": "2026-12-14",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 12,
+            "due_date": "2026-12-15",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 13,
+            "due_date": "2026-12-16",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 14,
+            "due_date": "2026-12-17",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 15,
+            "due_date": "2026-12-18",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 16,
+            "due_date": "2026-12-19",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 17,
+            "due_date": "2026-12-21",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 18,
+            "due_date": "2026-12-22",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 19,
+            "due_date": "2026-12-23",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 20,
+            "due_date": "2026-12-24",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 21,
+            "due_date": "2026-12-26",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 22,
+            "due_date": "2026-12-28",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 23,
+            "due_date": "2026-12-29",
+            "amount": 25000,
+            "paid": 0
+          },
+          {
+            "number": 24,
+            "due_date": "2026-12-30",
+            "amount": 25000,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-11-30",
+        "end_date": "2026-12-30",
+        "term_days": 30,
+        "monthly_rate": 20,
+        "skipped": [
+          {
+            "date": "2026-12-06",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-08",
+            "reason": "Inmaculada Concepción"
+          },
+          {
+            "date": "2026-12-13",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-20",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-25",
+            "reason": "Navidad"
+          },
+          {
+            "date": "2026-12-27",
+            "reason": "Día sin cobro"
+          }
+        ],
+        "frequency": "diario"
+      },
+      "status_on": "2026-12-09",
+      "status_paid": [
+        25000,
+        25000,
+        25000,
+        12500,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": {
+        "overdue": 62500,
+        "overdue_count": 3,
+        "due_today": 25000,
+        "to_collect_today": 87500,
+        "balance": 512500,
+        "paid": 87500,
+        "days_late": 5,
+        "state": "mora"
+      }
+    },
+    {
+      "terms": {
+        "amount": 750000,
+        "interest_rate": 15,
+        "installments_count": 7,
+        "frequency": "diario",
+        "every_days": null,
+        "off_days": [
+          0,
+          6
+        ],
+        "skip_holidays": false,
+        "rounding": 500,
+        "start_date": "2026-12-20"
+      },
+      "schedule": {
+        "amount": 750000,
+        "interest_rate": 15,
+        "total": 862500,
+        "interest": 112500,
+        "installment_amount": 123500,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-21",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-22",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2026-12-23",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2026-12-24",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2026-12-25",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 6,
+            "due_date": "2026-12-28",
+            "amount": 123500,
+            "paid": 0
+          },
+          {
+            "number": 7,
+            "due_date": "2026-12-29",
+            "amount": 121500,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-12-20",
+        "end_date": "2026-12-29",
+        "term_days": 9,
+        "monthly_rate": 50,
+        "skipped": [
+          {
+            "date": "2026-12-26",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2026-12-27",
+            "reason": "Día sin cobro"
+          }
+        ],
+        "frequency": "diario"
+      },
+      "status_on": "2026-12-29",
+      "status_paid": [
+        123500,
+        123500,
+        123500,
+        61750,
+        0,
+        0,
+        0
+      ],
+      "status": {
+        "overdue": 308750,
+        "overdue_count": 3,
+        "due_today": 121500,
+        "to_collect_today": 430250,
+        "balance": 430250,
+        "paid": 432250,
+        "days_late": 5,
+        "state": "mora"
+      }
+    },
+    {
+      "terms": {
+        "amount": 333333,
+        "interest_rate": 17.5,
+        "installments_count": 9,
+        "frequency": "semanal",
+        "every_days": null,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 1000,
+        "start_date": "2026-12-04"
+      },
+      "schedule": {
+        "amount": 333333,
+        "interest_rate": 17.5,
+        "total": 391666,
+        "interest": 58333,
+        "installment_amount": 44000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-11",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-18",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2026-12-26",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2027-01-02",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2027-01-08",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 6,
+            "due_date": "2027-01-15",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 7,
+            "due_date": "2027-01-22",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 8,
+            "due_date": "2027-01-29",
+            "amount": 44000,
+            "paid": 0
+          },
+          {
+            "number": 9,
+            "due_date": "2027-02-05",
+            "amount": 39666,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-12-04",
+        "end_date": "2027-02-05",
+        "term_days": 63,
+        "monthly_rate": 8.3,
+        "skipped": [
+          {
+            "date": "2026-12-25",
+            "reason": "Navidad"
+          },
+          {
+            "date": "2027-01-01",
+            "reason": "Año Nuevo"
+          }
+        ],
+        "frequency": "semanal"
+      },
+      "status_on": "2027-01-22",
+      "status_paid": [
+        44000,
+        44000,
+        44000,
+        22000,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": {
+        "overdue": 110000,
+        "overdue_count": 3,
+        "due_today": 44000,
+        "to_collect_today": 154000,
+        "balance": 237666,
+        "paid": 154000,
+        "days_late": 20,
+        "state": "mora"
+      }
+    },
+    {
+      "terms": {
+        "amount": 2000000,
+        "interest_rate": 25,
+        "installments_count": 4,
+        "frequency": "quincenal",
+        "every_days": null,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2026-12-10"
+      },
+      "schedule": {
+        "amount": 2000000,
+        "interest_rate": 25,
+        "total": 2500000,
+        "interest": 500000,
+        "installment_amount": 625000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-26",
+            "amount": 625000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2027-01-09",
+            "amount": 625000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2027-01-25",
+            "amount": 625000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2027-02-08",
+            "amount": 625000,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-12-10",
+        "end_date": "2027-02-08",
+        "term_days": 60,
+        "monthly_rate": 12.5,
+        "skipped": [
+          {
+            "date": "2026-12-25",
+            "reason": "Navidad"
+          },
+          {
+            "date": "2027-01-24",
+            "reason": "Día sin cobro"
+          }
+        ],
+        "frequency": "quincenal"
+      },
+      "status_on": "2027-02-08",
+      "status_paid": [
+        625000,
+        625000,
+        625000,
+        312500
+      ],
+      "status": {
+        "overdue": 0,
+        "overdue_count": 0,
+        "due_today": 312500,
+        "to_collect_today": 312500,
+        "balance": 312500,
+        "paid": 2187500,
+        "days_late": 0,
+        "state": "al-dia"
+      }
+    },
+    {
+      "terms": {
+        "amount": 1200000,
+        "interest_rate": 10,
+        "installments_count": 5,
+        "frequency": "mensual",
+        "every_days": null,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2026-10-31"
+      },
+      "schedule": {
+        "amount": 1200000,
+        "interest_rate": 10,
+        "total": 1320000,
+        "interest": 120000,
+        "installment_amount": 264000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-11-28",
+            "amount": 264000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-28",
+            "amount": 264000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2027-01-28",
+            "amount": 264000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2027-03-01",
+            "amount": 264000,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2027-03-29",
+            "amount": 264000,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-10-31",
+        "end_date": "2027-03-29",
+        "term_days": 149,
+        "monthly_rate": 2,
+        "skipped": [
+          {
+            "date": "2027-02-28",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2027-03-28",
+            "reason": "Día sin cobro"
+          }
+        ],
+        "frequency": "mensual"
+      },
+      "status_on": "2027-03-29",
+      "status_paid": [
+        264000,
+        264000,
+        264000,
+        132000,
+        0
+      ],
+      "status": {
+        "overdue": 132000,
+        "overdue_count": 1,
+        "due_today": 264000,
+        "to_collect_today": 396000,
+        "balance": 396000,
+        "paid": 924000,
+        "days_late": 28,
+        "state": "atrasado"
+      }
+    },
+    {
+      "terms": {
+        "amount": 400000,
+        "interest_rate": 20,
+        "installments_count": 10,
+        "frequency": "cada",
+        "every_days": 3,
+        "off_days": [
+          0
+        ],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2026-12-15"
+      },
+      "schedule": {
+        "amount": 400000,
+        "interest_rate": 20,
+        "total": 480000,
+        "interest": 80000,
+        "installment_amount": 48000,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2026-12-18",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2026-12-21",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2026-12-24",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 4,
+            "due_date": "2026-12-28",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 5,
+            "due_date": "2026-12-30",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 6,
+            "due_date": "2027-01-02",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 7,
+            "due_date": "2027-01-05",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 8,
+            "due_date": "2027-01-08",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 9,
+            "due_date": "2027-01-12",
+            "amount": 48000,
+            "paid": 0
+          },
+          {
+            "number": 10,
+            "due_date": "2027-01-14",
+            "amount": 48000,
+            "paid": 0
+          }
+        ],
+        "start_date": "2026-12-15",
+        "end_date": "2027-01-14",
+        "term_days": 30,
+        "monthly_rate": 20,
+        "skipped": [
+          {
+            "date": "2026-12-27",
+            "reason": "Día sin cobro"
+          },
+          {
+            "date": "2027-01-11",
+            "reason": "Reyes Magos"
+          }
+        ],
+        "frequency": "cada"
+      },
+      "status_on": "2027-01-05",
+      "status_paid": [
+        48000,
+        48000,
+        48000,
+        24000,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "status": {
+        "overdue": 120000,
+        "overdue_count": 3,
+        "due_today": 48000,
+        "to_collect_today": 168000,
+        "balance": 312000,
+        "paid": 168000,
+        "days_late": 8,
+        "state": "mora"
+      }
+    },
+    {
+      "terms": {
+        "amount": 100000,
+        "interest_rate": 0,
+        "installments_count": 3,
+        "frequency": "diario",
+        "every_days": null,
+        "off_days": [],
+        "skip_holidays": true,
+        "rounding": 100,
+        "start_date": "2027-01-08"
+      },
+      "schedule": {
+        "amount": 100000,
+        "interest_rate": 0,
+        "total": 100000,
+        "interest": 0,
+        "installment_amount": 33400,
+        "installments": [
+          {
+            "number": 1,
+            "due_date": "2027-01-09",
+            "amount": 33400,
+            "paid": 0
+          },
+          {
+            "number": 2,
+            "due_date": "2027-01-10",
+            "amount": 33400,
+            "paid": 0
+          },
+          {
+            "number": 3,
+            "due_date": "2027-01-12",
+            "amount": 33200,
+            "paid": 0
+          }
+        ],
+        "start_date": "2027-01-08",
+        "end_date": "2027-01-12",
+        "term_days": 4,
+        "monthly_rate": 0,
+        "skipped": [
+          {
+            "date": "2027-01-11",
+            "reason": "Reyes Magos"
+          }
+        ],
+        "frequency": "diario"
+      },
+      "status_on": "2027-01-12",
+      "status_paid": [
+        33400,
+        33400,
+        33200
+      ],
+      "status": {
+        "overdue": 0,
+        "overdue_count": 0,
+        "due_today": 0,
+        "to_collect_today": 0,
+        "balance": 0,
+        "paid": 100000,
+        "days_late": 0,
+        "state": "pagado"
+      }
+    }
+  ]
+}

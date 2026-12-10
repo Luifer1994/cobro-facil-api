@@ -61,6 +61,12 @@ class PermissionCatalog
         ['name' => 'clients-create', 'group' => 'clients', 'label' => 'Registrar clientes'],
         ['name' => 'clients-update', 'group' => 'clients', 'label' => 'Editar clientes'],
         ['name' => 'clients-block', 'group' => 'clients', 'label' => 'Bloquear clientes'],
+        ['name' => 'loans-list', 'group' => 'loans', 'label' => 'Ver créditos'],
+        ['name' => 'loans-show', 'group' => 'loans', 'label' => 'Ver el detalle de un crédito'],
+        ['name' => 'loans-create', 'group' => 'loans', 'label' => 'Prestar'],
+        ['name' => 'loans-renew', 'group' => 'loans', 'label' => 'Renovar créditos'],
+        // Aprueba lo que pasa el tope por préstamo de quien presta; con este permiso el propio tope no aplica.
+        ['name' => 'loans-approve', 'group' => 'loans', 'label' => 'Aprobar créditos sobre el tope'],
     ];
 
     /**
@@ -74,12 +80,15 @@ class PermissionCatalog
             'payment-methods-list', 'payment-methods-show', 'payment-methods-create', 'payment-methods-update',
             'routes-list', 'routes-show', 'routes-create', 'routes-update', 'routes-all-access',
             'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve',
         ],
         'Supervisor' => [
             'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',
-            'clients-list', 'clients-show', 'clients-block',
+            'clients-list', 'clients-show', 'clients-block', 'loans-list', 'loans-show', 'loans-approve',
         ],
-        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update'],
+        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew',
+        ],
     ];
 
     public const GROUP_LABELS = [
@@ -91,5 +100,6 @@ class PermissionCatalog
         'payment-methods' => 'Medios de pago',
         'routes' => 'Rutas',
         'clients' => 'Clientes',
+        'loans' => 'Créditos',
     ];
 }
