@@ -18,18 +18,17 @@ class CreateTenantService extends BaseService
 
     public function execute(array $data): Result
     {
-        $slug = Str::slug($data['slug'] ?? $data['name']);
-
-        if ($this->tenantRepository->slugExists($slug)) {
-            return Result::failure(error: 'Ya existe un negocio con ese identificador');
-        }
-
+        $slug = $this->uniqueSlug(Str::slug($data['slug'] ?? $data['name']));
         $started = false;
 
         try {
             $tenant = $this->tenantRepository->create([
                 'name' => $data['name'],
                 'slug' => $slug,
+                'document_type' => $data['document_type'] ?? null,
+                'document_number' => $data['document_number'] ?? null,
+                'email' => mb_strtolower($data['email']),
+                'phone' => $data['phone'] ?? null,
                 'is_active' => true,
             ]);
 
@@ -49,5 +48,16 @@ class CreateTenantService extends BaseService
                 tenancy()->end();
             }
         }
+    }
+
+    /** Dos negocios pueden llamarse igual (los distingue el documento): el identificador se numera. */
+    private function uniqueSlug(string $base): string
+    {
+        $slug = $base;
+        for ($suffix = 2; $this->tenantRepository->slugExists($slug); $suffix++) {
+            $slug = "{$base}-{$suffix}";
+        }
+
+        return $slug;
     }
 }

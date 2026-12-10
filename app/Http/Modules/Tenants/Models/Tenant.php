@@ -18,6 +18,10 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'id',
         'name',
         'slug',
+        'document_type',
+        'document_number',
+        'email',
+        'phone',
         'is_active',
     ];
 
@@ -27,7 +31,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'is_active'];
+        return ['id', 'name', 'slug', 'document_type', 'document_number', 'email', 'phone', 'is_active'];
     }
 
     public function userEmails(): HasMany

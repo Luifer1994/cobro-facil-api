@@ -18,15 +18,22 @@ class DatabaseSeeder extends Seeder
 
         $slug = env('SEED_TENANT_SLUG', 'demo');
         $email = env('SEED_TENANT_EMAIL', 'demo@cobrofacil.test');
+        $contact = [
+            'document_type' => 'NIT',
+            'document_number' => env('SEED_TENANT_DOCUMENT', '900123456-7'),
+            'email' => $email,
+            'phone' => env('SEED_TENANT_PHONE', '3001234567'),
+        ];
         $payload = [
+            ...$contact,
             'name' => env('SEED_TENANT_NAME', 'Demo'),
             'slug' => $slug,
-            'email' => $email,
             'password' => env('SEED_TENANT_PASSWORD', 'password'),
             'admin_name' => 'Admin demo',
         ];
 
-        $tenant = app(TenantRepository::class)->findBySlug($slug);
+        $tenants = app(TenantRepository::class);
+        $tenant = $tenants->findBySlug($slug);
 
         if (! $tenant) {
             $result = app(CreateTenantService::class)->execute($payload);
@@ -35,6 +42,10 @@ class DatabaseSeeder extends Seeder
             }
 
             return;
+        }
+
+        if (! $tenant->document_number) {
+            $tenants->update($tenant->getTenantKey(), $contact);
         }
 
         tenancy()->initialize($tenant);

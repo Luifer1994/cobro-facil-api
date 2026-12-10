@@ -30,7 +30,9 @@ class TenantRepository extends BaseRepository
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'ilike', "%{$search}%")
-                        ->orWhere('slug', 'ilike', "%{$search}%");
+                        ->orWhere('slug', 'ilike', "%{$search}%")
+                        ->orWhere('document_number', 'ilike', "%{$search}%")
+                        ->orWhere('email', 'ilike', "%{$search}%");
                 });
             })
             ->when($active !== null, fn ($query) => $query->where('is_active', $active))

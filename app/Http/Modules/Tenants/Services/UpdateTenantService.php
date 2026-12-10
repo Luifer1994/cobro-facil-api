@@ -20,6 +20,9 @@ class UpdateTenantService extends BaseService
 
             $tenant = $this->tenantRepository->update($id, [
                 'name' => $data['name'],
+                'document_type' => $data['document_type'],
+                'document_number' => $data['document_number'],
+                'phone' => $data['phone'],
                 'is_active' => (bool) $data['is_active'],
             ]);
 
