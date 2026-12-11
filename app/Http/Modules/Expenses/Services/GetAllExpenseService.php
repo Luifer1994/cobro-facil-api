@@ -16,9 +16,9 @@ class GetAllExpenseService extends BaseService
     public function execute(array $data): Result
     {
         try {
-            $today = BusinessDate::today();
-            [$from] = BusinessDate::range($data['from'] ?? $today);
-            [, $to] = BusinessDate::range($data['to'] ?? $data['from'] ?? $today);
+            // Sin rango: todos los de la ruta.
+            [$from] = isset($data['from']) ? BusinessDate::range($data['from']) : [null];
+            [, $to] = isset($data['from']) ? BusinessDate::range($data['to'] ?? $data['from']) : [null, null];
             $expenses = $this->expenseRepository->getAll(
                 app('active_route_id'),
                 $from,
@@ -26,6 +26,7 @@ class GetAllExpenseService extends BaseService
                 (int) ($data['limit'] ?? 10),
                 $data['expense_category_id'] ?? null,
                 $data['status'] ?? 'all',
+                $data['spent_by'] ?? null,
             );
             $expenses->setCollection($expenses->getCollection()->map(fn ($expense) => (new ExpenseResource($expense))->resolve()));
 

@@ -19,13 +19,15 @@ class GetExpenseSummaryService extends BaseService
     public function execute(array $data): Result
     {
         try {
+            // Sin rango: todo (con `all`); si no, hoy. El tope solo cuenta cuando el rango es un día.
             $today = BusinessDate::today();
-            $fromDay = $data['from'] ?? $today;
-            $toDay = $data['to'] ?? $fromDay;
-            [$from] = BusinessDate::range($fromDay);
-            [, $to] = BusinessDate::range($toDay);
+            $everything = ! empty($data['all']) && empty($data['from']);
+            $fromDay = $everything ? null : ($data['from'] ?? $today);
+            $toDay = $everything ? null : ($data['to'] ?? $fromDay);
+            [$from] = $fromDay ? BusinessDate::range($fromDay) : [null];
+            [, $to] = $toDay ? BusinessDate::range($toDay) : [null, null];
             $totals = $this->expenseRepository->totalsByCategory(app('active_route_id'), $from, $to);
-            $oneDay = $fromDay === $toDay;
+            $oneDay = $fromDay !== null && $fromDay === $toDay;
 
             $categories = $this->categoryRepository->getAll()->map(function ($category) use ($totals, $oneDay) {
                 $spent = $totals[$category->id]['amount'] ?? 0;

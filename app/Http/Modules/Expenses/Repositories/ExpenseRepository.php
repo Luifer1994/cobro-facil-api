@@ -22,10 +22,12 @@ class ExpenseRepository extends BaseRepository
         return $this->expense->newQuery()->with(self::RELATIONS)->where('id', $id)->first();
     }
 
-    public function getAll(string $routeId, string $from, string $to, int $limit, ?string $categoryId, string $status): LengthAwarePaginator
+    /** `from`/`to` null: todos. `spentBy`: solo los de esa persona. */
+    public function getAll(string $routeId, ?string $from, ?string $to, int $limit, ?string $categoryId, string $status, ?string $spentBy = null): LengthAwarePaginator
     {
         return $this->between($routeId, $from, $to)
             ->with(self::RELATIONS)
+            ->when($spentBy, fn ($query) => $query->where('spent_by', $spentBy))
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->when($categoryId, fn ($query) => $query->where('expense_category_id', $categoryId))
             ->orderByDesc('recorded_at')
@@ -33,7 +35,7 @@ class ExpenseRepository extends BaseRepository
     }
 
     /** Total válido por categoría en el rango (resumen del día y tope). */
-    public function totalsByCategory(string $routeId, string $from, string $to): array
+    public function totalsByCategory(string $routeId, ?string $from, ?string $to): array
     {
         return $this->between($routeId, $from, $to)
             ->where('status', Expense::STATUS_VALID)
@@ -73,10 +75,10 @@ class ExpenseRepository extends BaseRepository
         return $this->getById($expense->id);
     }
 
-    private function between(string $routeId, string $from, string $to): Builder
+    private function between(string $routeId, ?string $from, ?string $to): Builder
     {
         return $this->expense->newQuery()
             ->where('collection_route_id', $routeId)
-            ->whereBetween('recorded_at', [$from, $to]);
+            ->when($from && $to, fn ($query) => $query->whereBetween('recorded_at', [$from, $to]));
     }
 }
