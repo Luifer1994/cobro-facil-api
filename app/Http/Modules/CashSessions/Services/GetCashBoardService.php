@@ -33,7 +33,19 @@ class GetCashBoardService extends BaseService
             $sessions = $this->cashSessionRepository->ofDay($routeIds, $from, $to);
             $hero = ['to_deliver' => 0, 'base' => 0, 'cash_collected' => 0, 'lent_cash' => 0, 'expenses' => 0, 'closed' => 0, 'open' => 0];
 
-            $rows = $this->cashSessionRepository->collectorsOf($routeIds)->map(function ($pair) use ($sessions, $now, &$hero) {
+            $pairs = $this->cashSessionRepository->collectorsOf($routeIds);
+            // Cajas de hoy de quien no está asignado a la ruta (p. ej. el administrador que se abrió la suya).
+            $sessions->reject(fn ($session) => $pairs->contains(fn ($pair) => (string) $pair->user_id === (string) $session->user_id && (string) $pair->route_id === (string) $session->collection_route_id))
+                ->unique(fn ($session) => $session->user_id.'|'.$session->collection_route_id)
+                ->each(fn ($session) => $pairs->push((object) [
+                    'user_id' => $session->user_id,
+                    'name' => $session->collector?->name ?? 'Usuario',
+                    'route_id' => $session->collection_route_id,
+                    'route' => $session->route?->name ?? '',
+                    'color' => $session->route?->color,
+                ]));
+
+            $rows = $pairs->map(function ($pair) use ($sessions, $now, &$hero) {
                 $own = $sessions->where('user_id', $pair->user_id)->where('collection_route_id', $pair->route_id)->values();
                 $open = $own->firstWhere('status', CashSession::STATUS_OPEN);
                 $closed = $own->where('status', CashSession::STATUS_CLOSED)->values();

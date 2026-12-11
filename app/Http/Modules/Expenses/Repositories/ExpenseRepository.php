@@ -6,10 +6,11 @@ use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Expenses\Models\Expense;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class ExpenseRepository extends BaseRepository
 {
-    private const RELATIONS = ['category:id,name,icon', 'spender:id,name', 'voider:id,name'];
+    private const RELATIONS = ['category:id,name,icon', 'spender:id,name', 'voider:id,name', 'payments.paymentMethod:id,name,is_system,logo_url'];
 
     public function __construct(protected Expense $expense)
     {
@@ -52,9 +53,15 @@ class ExpenseRepository extends BaseRepository
             ->sum('amount');
     }
 
-    public function record(array $attributes): Expense
+    /** @param  array<int, array{payment_method_id:string, amount:int}>  $payments */
+    public function record(array $attributes, array $payments = []): Expense
     {
-        $expense = $this->expense->newQuery()->create($attributes);
+        $expense = DB::transaction(function () use ($attributes, $payments) {
+            $expense = $this->expense->newQuery()->create($attributes);
+            $expense->payments()->createMany($payments);
+
+            return $expense;
+        });
 
         return $this->getById($expense->id);
     }

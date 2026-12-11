@@ -8,6 +8,7 @@ use App\Http\Modules\Expenses\Models\Expense;
 use App\Http\Modules\Expenses\Repositories\ExpenseCategoryRepository;
 use App\Http\Modules\Expenses\Repositories\ExpenseRepository;
 use App\Http\Modules\Expenses\Resources\ExpenseResource;
+use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Support\BusinessDate;
 use App\Support\DeviceTime;
 use App\Support\Money;
@@ -25,6 +26,7 @@ class CreateExpenseService extends BaseService
         private ExpenseRepository $expenseRepository,
         private ExpenseCategoryRepository $categoryRepository,
         private EnsureCashOpenService $ensureCashOpenService,
+        private PaymentMethodRepository $paymentMethodRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -48,6 +50,10 @@ class CreateExpenseService extends BaseService
             }
 
             $amount = (int) $data['amount'];
+            $payments = $this->payments($data['payments'] ?? [], $amount);
+            if (is_string($payments)) {
+                return Result::failure(error: $payments, code: 422);
+            }
             $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
             $cash = $this->ensureCashOpenService->execute($routeId, $recordedAt);
             if (! $cash->isSuccess()) {
@@ -86,7 +92,7 @@ class CreateExpenseService extends BaseService
                 'spent_by' => auth()->id(),
                 'recorded_at' => $recordedAt,
                 'status' => Expense::STATUS_VALID,
-            ]);
+            ], $payments);
 
             return Result::success(message: "Gasto de {$category->name} por ".Money::format($amount).' registrado.', data: (new ExpenseResource($expense))->resolve(), code: 201);
         } catch (\Throwable $th) {
@@ -96,5 +102,33 @@ class CreateExpenseService extends BaseService
 
             return Result::failure(error: 'No pudimos registrar el gasto.', message: $th->getMessage());
         }
+    }
+
+    /**
+     * Con qué se pagó: medios activos que sumen justo el valor del gasto. Sin partes, todo en efectivo.
+     *
+     * @return array<int, array{payment_method_id:string, amount:int}>|string el mensaje si no cuadra
+     */
+    private function payments(array $parts, int $amount): array|string
+    {
+        $parts = array_values(array_filter(array_map(fn (array $part) => [
+            'payment_method_id' => (string) $part['payment_method_id'],
+            'amount' => (int) $part['amount'],
+        ], $parts), fn (array $part) => $part['amount'] > 0));
+
+        if ($parts === []) {
+            return [['payment_method_id' => (string) $this->paymentMethodRepository->ensureCash()->id, 'amount' => $amount]];
+        }
+
+        $active = $this->paymentMethodRepository->getActive()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        foreach ($parts as $part) {
+            if (! in_array($part['payment_method_id'], $active, true)) {
+                return 'Uno de los medios de pago no está activo.';
+            }
+        }
+
+        $sum = array_sum(array_column($parts, 'amount'));
+
+        return $sum === $amount ? $parts : 'Los medios suman '.Money::format($sum).' y el gasto es de '.Money::format($amount).'.';
     }
 }

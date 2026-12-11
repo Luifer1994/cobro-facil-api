@@ -26,9 +26,14 @@ class OpenCashSessionService extends BaseService
     public function execute(array $data): Result
     {
         try {
-            $routeIds = $this->collectionRouteRepository->getForUser(auth()->user())->pluck('id');
-            $assigned = $this->cashSessionRepository->collectorsOf($routeIds->all())
-                ->first(fn ($pair) => $pair->user_id === $data['user_id'] && $pair->route_id === $data['collection_route_id']);
+            $routes = $this->collectionRouteRepository->getForUser(auth()->user());
+            $assigned = $this->cashSessionRepository->collectorsOf($routes->pluck('id')->all())
+                ->first(fn ($pair) => (string) $pair->user_id === (string) $data['user_id'] && (string) $pair->route_id === (string) $data['collection_route_id']);
+            // Quien liquida también cobra o presta en rutas donde no está asignado: puede abrirse su propia caja.
+            $route = $routes->first(fn ($row) => (string) $row->id === (string) $data['collection_route_id']);
+            if (! $assigned && $route && (string) $data['user_id'] === (string) auth()->id()) {
+                $assigned = (object) ['user_id' => auth()->id(), 'name' => auth()->user()->name, 'route_id' => $route->id, 'route' => $route->name, 'color' => $route->color];
+            }
             if (! $assigned) {
                 return Result::failure(error: 'Ese cobrador no trabaja en esa ruta.', code: 422);
             }

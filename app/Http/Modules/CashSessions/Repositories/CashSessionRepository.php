@@ -125,10 +125,14 @@ class CashSessionRepository extends BaseRepository
             ->groupBy('payment_methods.is_system')
             ->get(['payment_methods.is_system', DB::raw('sum(loan_disbursements.amount) as amount'), DB::raw('count(distinct loans.id) as loans')]);
 
+        // Solo lo pagado en efectivo sale de la caja; lo pagado con Nequi u otro medio va aparte.
         $expenses = DB::table('expenses')
-            ->where('spent_by', $userId)->where('collection_route_id', $routeId)->where('status', 'valid')
-            ->whereBetween('recorded_at', [$from, $to])
-            ->selectRaw('coalesce(sum(amount), 0) as amount, count(*) as count')->first();
+            ->join('expense_payments', 'expense_payments.expense_id', '=', 'expenses.id')
+            ->join('payment_methods', 'payment_methods.id', '=', 'expense_payments.payment_method_id')
+            ->where('expenses.spent_by', $userId)->where('expenses.collection_route_id', $routeId)->where('expenses.status', 'valid')
+            ->whereBetween('expenses.recorded_at', [$from, $to])
+            ->selectRaw('coalesce(sum(case when payment_methods.is_system then expense_payments.amount else 0 end), 0) as cash, coalesce(sum(case when payment_methods.is_system then 0 else expense_payments.amount end), 0) as other, count(distinct expenses.id) as count')
+            ->first();
 
         $cash = $payments->firstWhere('is_system', true);
         $lentCash = $lent->firstWhere('is_system', true);
@@ -141,7 +145,8 @@ class CashSessionRepository extends BaseRepository
             'lent_cash' => (int) ($lentCash->amount ?? 0),
             'lent_other' => (int) $lent->where('is_system', false)->sum('amount'),
             'loans' => (int) $lent->sum('loans'),
-            'expenses' => (int) $expenses->amount,
+            'expenses' => (int) $expenses->cash,
+            'expenses_other' => (int) $expenses->other,
             'expenses_count' => (int) $expenses->count,
             'top_ups' => $sessionId ? (int) DB::table('cash_session_top_ups')->where('cash_session_id', $sessionId)->sum('amount') : 0,
         ];

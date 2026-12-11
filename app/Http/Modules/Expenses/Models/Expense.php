@@ -7,6 +7,7 @@ use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
 use App\Http\Modules\Users\Models\User;
 use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Un gasto de la ruta (sale de lo cobrado en la liquidación). valid · voided. El id lo puede poner el celular. */
 class Expense extends BaseModel
@@ -51,6 +52,12 @@ class Expense extends BaseModel
     public function spender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'spent_by');
+    }
+
+    /** Con qué se pagó (uno o varios medios). */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ExpensePayment::class);
     }
 
     public function voider(): BelongsTo

@@ -47,7 +47,7 @@ class SyncChangeRepository extends BaseRepository
         'allocations.installment:id,number,due_date',
     ];
 
-    public const EXPENSE_RELATIONS = ['category:id,name,icon', 'spender:id,name', 'voider:id,name'];
+    public const EXPENSE_RELATIONS = ['category:id,name,icon', 'spender:id,name', 'voider:id,name', 'payments.paymentMethod:id,name,is_system,logo_url'];
 
     public function __construct(protected Loan $loan)
     {

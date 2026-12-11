@@ -17,6 +17,13 @@ class ExpenseResource extends JsonResource
             'category' => $this->whenLoaded('category', fn () => ['id' => $this->category->id, 'name' => $this->category->name, 'icon' => $this->category->icon]),
             'amount' => $this->amount,
             'note' => $this->note,
+            'payments' => $this->whenLoaded('payments', fn () => $this->payments->map(fn ($part) => [
+                'payment_method_id' => $part->payment_method_id,
+                'method' => $part->paymentMethod?->name,
+                'is_system' => (bool) $part->paymentMethod?->is_system,
+                'logo_url' => $part->paymentMethod?->logo_url,
+                'amount' => $part->amount,
+            ])->values()),
             'evidence_url' => $this->evidence_url,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
