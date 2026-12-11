@@ -3,6 +3,8 @@
 namespace App\Http\Modules\Sync\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\CashSessions\Repositories\CashSessionRepository;
+use App\Http\Modules\CashSessions\Support\CashAccount;
 use App\Http\Modules\Holidays\Repositories\HolidayRepository;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
@@ -17,6 +19,10 @@ use Illuminate\Support\Collection;
  * de las últimas versiones de las tablas llenas y se quitan las filas más nuevas (bajan en la siguiente página): así no
  * se salta nada. Solo bajan filas asentadas (hace más de SETTLE_SECONDS) para no adelantar el cursor sobre una
  * transacción que todavía no termina.
+ *
+ * `my_box`: la caja abierta de quien sincroniza con su cuenta calculada en el servidor (todas sus rutas, por cuenta) en
+ * ese momento. El celular solo guarda una ruta a la vez: con esto su caja cuadra aunque haya cobrado en otra ruta u
+ * otro celular; encima suma solo lo que aún no ha subido.
  */
 class PullChangesService extends BaseService
 {
@@ -30,6 +36,7 @@ class PullChangesService extends BaseService
         private SyncChangeRepository $changes,
         private BusinessSettingRepository $businessSettingRepository,
         private HolidayRepository $holidayRepository,
+        private CashSessionRepository $cashSessionRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -92,6 +99,7 @@ class PullChangesService extends BaseService
                             ->map(fn ($holiday) => ['date' => substr((string) $holiday->date, 0, 10), 'name' => $holiday->name])->values()->all()
                         : [],
                 ],
+                'my_box' => $this->myBox($userId),
                 'deletions' => $deletions->map(fn ($row) => ['table' => $this->deletedTable($row->table_name), 'id' => $row->record_id])->values()->all(),
             ]);
         } catch (\Throwable $th) {
@@ -121,5 +129,24 @@ class PullChangesService extends BaseService
             'cash_sessions' => 'cash_sessions',
             default => $table,
         };
+    }
+
+    /** La caja abierta del usuario con su cuenta de ahora (todas sus rutas), o null. */
+    private function myBox(string $userId): ?array
+    {
+        $open = $this->cashSessionRepository->openFor($userId);
+        if (! $open) {
+            return null;
+        }
+        $totals = $this->cashSessionRepository->totals($userId, $open->opened_at->toDateTimeString(), now()->toDateTimeString(), $open->id);
+
+        return [
+            'id' => $open->id,
+            'opened_at' => $open->opened_at->toIso8601String(),
+            'base_amount' => $open->base_amount,
+            'totals' => $totals,
+            'expected' => CashAccount::expected($open->base_amount, $totals),
+            'as_of' => now()->toIso8601String(),
+        ];
     }
 }
