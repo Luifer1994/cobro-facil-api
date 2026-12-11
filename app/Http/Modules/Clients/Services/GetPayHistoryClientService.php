@@ -4,18 +4,18 @@ namespace App\Http\Modules\Clients\Services;
 
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Clients\Repositories\ClientRepository;
+use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Support\BusinessDate;
+use App\Support\PayScore;
 use App\Support\Result;
 use Carbon\CarbonImmutable;
 
 /**
  * Cómo paga el cliente (docs/design-system: cliente-detalle, "Cómo paga"), sobre todas sus rutas:
- * - cada cuota que ya venció (o ya se pagó) cuenta: a tiempo (se terminó de pagar el día que tocaba o antes), tarde
- *   (después) o vencida sin pagar. Las que quedaron sin pagar en un crédito renovado no cuentan: las saldó la renovación;
- * - el puntaje A (casi siempre a tiempo) · B · C · D (mora frecuente) sale del % a tiempo y baja un punto si hoy está en mora;
+ * - el puntaje y sus cuentas (App\Support\PayScore: A–D, % a tiempo, atrasos), que además queda guardado en el cliente;
+ * - cada crédito con cómo se pagó (`history`: "pagado sin atrasos", "2 días de atraso", "renovado con saldo de…");
  * - el calendario de las últimas 5 semanas (de lunes a domingo): pagó, abono parcial, no pagó o sin cobro ese día.
- * Sin cuotas vencidas todavía no hay puntaje (`score` null: cliente nuevo).
  */
 class GetPayHistoryClientService extends BaseService
 {
@@ -24,6 +24,7 @@ class GetPayHistoryClientService extends BaseService
     public function __construct(
         private ClientRepository $clientRepository,
         private BusinessSettingRepository $businessSettingRepository,
+        private LoanRepository $loanRepository,
     ) {}
 
     public function execute(string $id): Result
@@ -35,46 +36,28 @@ class GetPayHistoryClientService extends BaseService
             $today = BusinessDate::today();
             $overdueAfter = (int) $this->businessSettingRepository->current()->overdue_after;
             $installments = $this->clientRepository->installmentsForHistory($id);
-
-            $onTime = 0;
-            $late = 0;
-            $overdue = 0;
-            $daysLate = [];
-            $openOverdue = [];
-            foreach ($installments as $row) {
-                $due = substr((string) $row->due_date, 0, 10);
-                $paid = (int) $row->paid >= (int) $row->amount;
-                if ($paid) {
-                    $coveredOn = $row->covered_at ? BusinessDate::of(CarbonImmutable::parse($row->covered_at, 'UTC')) : $due;
-                    $delay = max(0, CarbonImmutable::parse($due)->diffInDays(CarbonImmutable::parse($coveredOn), false));
-                    $delay > 0 ? $late++ : $onTime++;
-                    $daysLate[] = (int) $delay;
-                } elseif ($due < $today && $row->loan_status === 'active') {
-                    $overdue++;
-                    $daysLate[] = (int) CarbonImmutable::parse($due)->diffInDays(CarbonImmutable::parse($today));
-                    $openOverdue[$row->loan_id] = ($openOverdue[$row->loan_id] ?? 0) + 1;
-                }
-            }
-
-            $counted = $onTime + $late + $overdue;
-            $onTimePct = $counted ? (int) round($onTime / $counted * 100) : null;
-            $inMora = collect($openOverdue)->contains(fn ($count) => $count > $overdueAfter);
+            $evaluation = PayScore::evaluate($installments, $today, $overdueAfter);
+            // Lo que se ve queda guardado: el listado y el celular muestran el mismo puntaje.
+            $this->clientRepository->saveScore($id, $evaluation);
+            $loans = $this->loanRepository->getByClient($id);
             $stats = $this->clientRepository->loanStats($id);
 
             return Result::success(message: self::MESSAGE_GET_SUCCESS, data: [
-                'score' => $this->score($onTimePct, $inMora),
-                'on_time_pct' => $onTimePct,
-                'installments' => ['on_time' => $onTime, 'late' => $late, 'overdue' => $overdue],
-                'max_days_late' => $daysLate ? max($daysLate) : 0,
-                'avg_days_late' => $late + $overdue ? round(array_sum($daysLate) / ($late + $overdue), 1) : 0,
-                'in_mora' => $inMora,
+                'score' => $evaluation['score'],
+                'on_time_pct' => $evaluation['on_time_pct'],
+                'installments' => $evaluation['installments'],
+                'max_days_late' => $evaluation['max_days_late'],
+                'avg_days_late' => $evaluation['avg_days_late'],
+                'in_mora' => $evaluation['in_mora'],
                 'loans' => [
                     'active' => $stats['by_status']['active'] ?? 0,
                     'paid' => $stats['by_status']['paid'] ?? 0,
                     'renewed' => $stats['by_status']['renewed'] ?? 0,
                     'total' => array_sum(array_intersect_key($stats['by_status'], array_flip(['active', 'paid', 'renewed']))),
+                    'lent' => (int) $loans->whereIn('status', ['active', 'paid', 'renewed'])->sum('amount'),
                 ],
                 'last_payment_at' => $stats['last_payment_at'] ? CarbonImmutable::parse($stats['last_payment_at'], 'UTC')->toIso8601String() : null,
+                'history' => $this->history($loans, $evaluation['loans']),
                 'calendar' => $this->calendar($id, $installments, $today),
             ]);
         } catch (\Throwable $th) {
@@ -82,16 +65,33 @@ class GetPayHistoryClientService extends BaseService
         }
     }
 
-    /** A ≥ 90 % a tiempo · B ≥ 75 % · C ≥ 50 % · D menos. En mora hoy, un punto menos. */
-    private function score(?int $onTimePct, bool $inMora): ?string
+    /**
+     * Cada crédito (activos, pagados y renovados), del más nuevo al más viejo, con cómo se pagó: cuotas a tiempo, tarde y
+     * vencidas, el mayor atraso, cuándo se terminó de pagar y con qué saldo se renovó.
+     */
+    private function history($loans, array $byLoan): array
     {
-        if ($onTimePct === null) {
-            return $inMora ? 'D' : null;
-        }
-        $scores = ['A', 'B', 'C', 'D'];
-        $index = $onTimePct >= 90 ? 0 : ($onTimePct >= 75 ? 1 : ($onTimePct >= 50 ? 2 : 3));
+        return $loans->whereIn('status', ['active', 'paid', 'renewed'])->map(function ($loan) use ($byLoan) {
+            $stats = $byLoan[$loan->id] ?? ['on_time' => 0, 'late' => 0, 'overdue' => 0, 'max_days_late' => 0, 'last_paid_on' => null];
 
-        return $scores[min(3, $index + ($inMora ? 1 : 0))];
+            return [
+                'id' => $loan->id,
+                'code' => $loan->code(),
+                'status' => $loan->status,
+                'route' => $loan->route?->name,
+                'amount' => (int) $loan->amount,
+                'installments_count' => (int) $loan->installments_count,
+                'frequency' => $loan->frequency,
+                'start_date' => $loan->start_date?->toDateString(),
+                'end_date' => $loan->end_date?->toDateString(),
+                'closed_on' => $loan->status === 'paid' ? $stats['last_paid_on'] : null,
+                'on_time' => $stats['on_time'],
+                'late' => $stats['late'],
+                'overdue' => $stats['overdue'],
+                'max_days_late' => $stats['max_days_late'],
+                'renewed_with' => $loan->status === 'renewed' && $loan->renewal ? ['code' => $loan->renewal->code(), 'balance' => (int) $loan->renewal->renewal_balance] : null,
+            ];
+        })->values()->all();
     }
 
     /**

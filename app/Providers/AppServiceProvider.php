@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Http\Modules\Loans\Models\Loan;
+use App\Http\Modules\Payments\Models\CollectionVisit;
+use App\Http\Modules\Payments\Models\Payment;
 use App\Http\Modules\Push\Contracts\PushGatewayInterface;
 use App\Http\Modules\Push\Factories\PushGatewayFactory;
+use App\Observers\ClientScoreObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -31,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         require base_path('routes/channels.php');
+
+        // El puntaje del cliente se recalcula cuando cambia cómo va pagando.
+        Payment::observe(ClientScoreObserver::class);
+        CollectionVisit::observe(ClientScoreObserver::class);
+        Loan::observe(ClientScoreObserver::class);
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());

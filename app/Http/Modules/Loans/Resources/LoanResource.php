@@ -45,6 +45,8 @@ class LoanResource extends JsonResource
                 'photo_url' => $this->client->photo_url,
                 'address' => $this->client->address,
                 'neighborhood' => $this->client->neighborhood,
+                'pay_score' => $this->client->pay_score,
+                'on_time_pct' => $this->client->on_time_pct,
             ]),
             'route' => $this->whenLoaded('route', fn () => ['id' => $this->route->id, 'name' => $this->route->name, 'color' => $this->route->color]),
             'amount' => $this->amount,

@@ -3,8 +3,8 @@
 namespace App\Http\Modules\Clients\Models;
 
 use App\Http\Bases\BaseModel;
-use App\Traits\Syncable;
 use App\Http\Modules\Users\Models\User;
+use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Cliente del negocio. No pertenece a una ruta: está en las rutas donde tenga créditos. */
@@ -36,6 +36,10 @@ class Client extends BaseModel
         'latitude',
         'longitude',
         'location_accuracy',
+        'pay_score',
+        'on_time_pct',
+        'max_days_late',
+        'overdue_installments',
         'photo_url',
         'document_photo_url',
         'house_photo_url',
@@ -45,6 +49,10 @@ class Client extends BaseModel
     ];
 
     protected $casts = [
+        'on_time_pct' => 'integer',
+        'max_days_late' => 'integer',
+        'overdue_installments' => 'integer',
+        'scored_at' => 'datetime',
         'latitude' => 'float',
         'longitude' => 'float',
         'location_accuracy' => 'integer',

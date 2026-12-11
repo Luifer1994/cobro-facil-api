@@ -3,12 +3,14 @@
 namespace Database\Seeders;
 
 use App\Http\Modules\Clients\Models\Client;
+use App\Http\Modules\Clients\Services\ScoreClientService;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Services\BuildLoanScheduleService;
 use App\Http\Modules\Payments\Models\CollectionVisit;
 use App\Http\Modules\Payments\Models\Payment;
 use App\Http\Modules\Payments\Repositories\PaymentRepository;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Observers\ClientScoreObserver;
 use App\Support\BusinessDate;
 use App\Support\PaymentAllocator;
 use Carbon\CarbonImmutable;
@@ -69,12 +71,16 @@ class DemoCollectionSeeder extends Seeder
         $this->methods = DB::table('payment_methods')->where('is_active', true)->orderByDesc('is_system')->pluck('id')->all();
 
         $used = Client::query()->pluck('document_number')->flip()->all();
-        for ($i = 0; $i < $this->clients; $i++) {
-            $client = $this->client($used);
-            $case = $this->pickCase();
-            $this->counts[$case] = ($this->counts[$case] ?? 0) + 1;
-            $this->{'case'.Str::studly($case)}($client);
-        }
+        // Sin recalcular el puntaje en cada pago: se calcula una vez al final, para todos.
+        ClientScoreObserver::paused(function () use (&$used) {
+            for ($i = 0; $i < $this->clients; $i++) {
+                $client = $this->client($used);
+                $case = $this->pickCase();
+                $this->counts[$case] = ($this->counts[$case] ?? 0) + 1;
+                $this->{'case'.Str::studly($case)}($client);
+            }
+        });
+        app(ScoreClientService::class)->execute();
 
         return $this->counts;
     }

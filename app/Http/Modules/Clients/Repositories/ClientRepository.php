@@ -15,10 +15,11 @@ class ClientRepository extends BaseRepository
         parent::__construct($client);
     }
 
-    public function getAll(int $limit, ?string $search, ?bool $blocked): LengthAwarePaginator
+    public function getAll(int $limit, ?string $search, ?bool $blocked, ?string $score = null): LengthAwarePaginator
     {
         return $this->client->newQuery()
             ->when($blocked !== null, fn ($query) => $query->where('is_blocked', $blocked))
+            ->when($score, fn ($query) => $score === 'new' ? $query->whereNull('pay_score') : $query->where('pay_score', $score))
             ->when($search, function ($query) use ($search) {
                 $digits = preg_replace('/\D/', '', $search);
                 $query->where(function ($inner) use ($search, $digits) {
@@ -100,5 +101,37 @@ class ClientRepository extends BaseRepository
         $lastPayment = DB::table('payments')->where('client_id', $clientId)->where('status', 'valid')->max('recorded_at');
 
         return ['by_status' => $byStatus->map(fn ($total) => (int) $total)->all(), 'last_payment_at' => $lastPayment];
+    }
+
+    /**
+     * Guarda el puntaje (App\Support\PayScore) solo si cambió: pasa por el modelo para que el cliente vuelva a bajar al
+     * celular con su puntaje nuevo.
+     */
+    public function saveScore(string $id, array $evaluation): void
+    {
+        $client = $this->client->newQuery()->where('id', $id)->first();
+        if (! $client) {
+            return;
+        }
+        $client->fill([
+            'pay_score' => $evaluation['score'],
+            'on_time_pct' => $evaluation['on_time_pct'],
+            'max_days_late' => $evaluation['max_days_late'],
+            'overdue_installments' => $evaluation['installments']['overdue'],
+        ]);
+        if ($client->isDirty()) {
+            $client->scored_at = now();
+            $client->save();
+        }
+    }
+
+    /** A quiénes recalcular cada noche: los que tienen un crédito activo y los que ya tienen puntaje. */
+    public function idsToScore(): Collection
+    {
+        return $this->client->newQuery()
+            ->where(fn ($query) => $query
+                ->whereNotNull('pay_score')
+                ->orWhereExists(fn ($loans) => $loans->selectRaw('1')->from('loans')->whereColumn('loans.client_id', 'clients.id')->where('loans.status', 'active')))
+            ->pluck('id');
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class LoanRepository extends BaseRepository
 {
-    private const LIST_RELATIONS = ['client:id,name,document_number,phone,photo_url', 'route:id,name,color', 'installments'];
+    private const LIST_RELATIONS = ['client:id,name,document_number,phone,photo_url,pay_score,on_time_pct', 'route:id,name,color', 'installments'];
 
     public function __construct(protected Loan $loan)
     {
@@ -90,7 +90,7 @@ class LoanRepository extends BaseRepository
     {
         return $this->loan->newQuery()
             ->with([
-                'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked,latitude,longitude',
+                'client:id,name,document_number,phone,photo_url,address,neighborhood,is_blocked,latitude,longitude,pay_score,on_time_pct',
                 'route:id,name,color',
                 'installments',
                 'charges',
@@ -111,7 +111,7 @@ class LoanRepository extends BaseRepository
     public function getActiveForDay(string $routeId, array $alsoIds = []): Collection
     {
         return $this->loan->newQuery()
-            ->with(['client:id,name,document_number,phone,photo_url,address,neighborhood,latitude,longitude', 'installments'])
+            ->with(['client:id,name,document_number,phone,photo_url,address,neighborhood,latitude,longitude,pay_score,on_time_pct', 'installments'])
             ->where('collection_route_id', $routeId)
             ->where(fn ($query) => $query->where('status', Loan::STATUS_ACTIVE)
                 ->when($alsoIds !== [], fn ($inner) => $inner->orWhereIn('id', $alsoIds)))
@@ -122,7 +122,7 @@ class LoanRepository extends BaseRepository
     public function getByClient(string $clientId): Collection
     {
         return $this->loan->newQuery()
-            ->with(['route:id,name,color', 'installments'])
+            ->with(['route:id,name,color', 'installments', 'renewal:id,renewed_from_id,number,renewal_balance,status'])
             ->where('client_id', $clientId)
             ->orderByDesc('number')
             ->get();

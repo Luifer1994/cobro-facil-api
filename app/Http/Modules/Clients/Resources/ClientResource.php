@@ -27,6 +27,11 @@ class ClientResource extends JsonResource
             'house_photo_url' => $this->house_photo_url,
             'business_photo_url' => $this->business_photo_url,
             'is_blocked' => (bool) $this->is_blocked,
+            // Cómo paga (App\Support\PayScore): A · B · C · D o null si aún no le vence ninguna cuota.
+            'pay_score' => $this->pay_score,
+            'on_time_pct' => $this->on_time_pct,
+            'max_days_late' => (int) $this->max_days_late,
+            'overdue_installments' => (int) $this->overdue_installments,
             'created_at' => $this->created_at?->toIso8601String(),
             'created_by' => $this->whenLoaded('creator', fn () => $this->creator?->name),
         ];

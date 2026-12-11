@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 class SyncChangeRepository extends BaseRepository
 {
     public const LOAN_RELATIONS = [
-        'client:id,name,document_number,phone,photo_url,address,neighborhood',
+        'client:id,name,document_number,phone,photo_url,address,neighborhood,pay_score,on_time_pct',
         'route:id,name,color',
         'installments',
         'charges',

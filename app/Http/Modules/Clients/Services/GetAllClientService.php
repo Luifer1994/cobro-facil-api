@@ -18,6 +18,7 @@ class GetAllClientService extends BaseService
                 (int) ($data['limit'] ?? 10),
                 $data['search'] ?? null,
                 isset($data['blocked']) ? (bool) $data['blocked'] : null,
+                $data['score'] ?? null,
             );
             $clients->setCollection(
                 $clients->getCollection()->map(fn ($client) => (new ClientResource($client))->resolve())
