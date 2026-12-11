@@ -13,8 +13,8 @@ use App\Support\Result;
 
 /**
  * Liquidación del día (docs/design-system: liquidacion): cada cobrador de cada ruta que ve el usuario con su caja
- * abierta (cuenta en vivo), las que ya se liquidaron hoy y, si no tiene caja, lo que hizo hoy sin caja. Arriba, lo que
- * deben entregar entre todos.
+ * abierta (cuenta en vivo) y las que ya se liquidaron hoy. Sin caja abierta no puede cobrar, prestar ni gastar
+ * (EnsureCashOpenService). Arriba, lo que deben entregar entre todos.
  */
 class GetCashBoardService extends BaseService
 {
@@ -33,7 +33,7 @@ class GetCashBoardService extends BaseService
             $sessions = $this->cashSessionRepository->ofDay($routeIds, $from, $to);
             $hero = ['to_deliver' => 0, 'base' => 0, 'cash_collected' => 0, 'lent_cash' => 0, 'expenses' => 0, 'closed' => 0, 'open' => 0];
 
-            $rows = $this->cashSessionRepository->collectorsOf($routeIds)->map(function ($pair) use ($sessions, $from, $now, &$hero) {
+            $rows = $this->cashSessionRepository->collectorsOf($routeIds)->map(function ($pair) use ($sessions, $now, &$hero) {
                 $own = $sessions->where('user_id', $pair->user_id)->where('collection_route_id', $pair->route_id)->values();
                 $open = $own->firstWhere('status', CashSession::STATUS_OPEN);
                 $closed = $own->where('status', CashSession::STATUS_CLOSED)->values();
@@ -48,10 +48,6 @@ class GetCashBoardService extends BaseService
                     $this->add($hero, $session->base_amount + ($session->totals['top_ups'] ?? 0), $session->totals ?? [], 0);
                     $hero['closed']++;
                 }
-                // Sin caja abierta: lo que hizo desde la última liquidación de hoy (o desde que empezó el día).
-                $since = $closed->last()?->closed_at?->toDateTimeString() ?? $from;
-                $loose = $open ? null : $this->cashSessionRepository->totals($pair->user_id, $pair->route_id, $since, $now);
-
                 return [
                     'user_id' => $pair->user_id,
                     'name' => $pair->name,
@@ -60,7 +56,6 @@ class GetCashBoardService extends BaseService
                     'color' => $pair->color,
                     'open' => $openData,
                     'closed' => $closed->map(fn ($session) => (new CashSessionResource($session))->resolve())->values(),
-                    'without_box' => $loose && ($loose['cash_collected'] || $loose['lent_cash'] || $loose['expenses']) ? $loose : null,
                 ];
             })->values();
 

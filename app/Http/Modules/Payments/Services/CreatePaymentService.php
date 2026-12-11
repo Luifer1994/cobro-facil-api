@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Payments\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\CashSessions\Services\EnsureCashOpenService;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
@@ -29,6 +30,7 @@ class CreatePaymentService extends BaseService
         private LoanRepository $loanRepository,
         private PaymentMethodRepository $paymentMethodRepository,
         private BusinessSettingRepository $businessSettingRepository,
+        private EnsureCashOpenService $ensureCashOpenService,
     ) {}
 
     public function execute(array $data): Result
@@ -53,6 +55,10 @@ class CreatePaymentService extends BaseService
 
             // Un cobro hecho sin señal ayer se reparte como de ayer.
             $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
+            $cash = $this->ensureCashOpenService->execute($loan->collection_route_id, $recordedAt);
+            if (! $cash->isSuccess()) {
+                return $cash;
+            }
             $today = BusinessDate::of($recordedAt);
             $settings = $this->businessSettingRepository->current();
             $balance = $loan->statusOn($today, $settings->overdue_after)['balance'];
@@ -79,6 +85,7 @@ class CreatePaymentService extends BaseService
 
             $payment = $this->paymentRepository->record($loan, [
                 'id' => $data['id'] ?? (string) Str::uuid7(),
+                'group_id' => $data['group_id'] ?? null,
                 'loan_id' => $loan->id,
                 'client_id' => $loan->client_id,
                 'collection_route_id' => $loan->collection_route_id,

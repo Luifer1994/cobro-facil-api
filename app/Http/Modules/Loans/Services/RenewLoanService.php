@@ -3,11 +3,13 @@
 namespace App\Http\Modules\Loans\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\CashSessions\Services\EnsureCashOpenService;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Notifications\LoanPendingApprovalNotification;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Push\Support\Push;
 use App\Support\Money;
+use App\Support\DeviceTime;
 use App\Support\Result;
 
 /**
@@ -19,6 +21,7 @@ class RenewLoanService extends BaseService
     public function __construct(
         private LoanRepository $loanRepository,
         private PrepareLoanService $prepareLoanService,
+        private EnsureCashOpenService $ensureCashOpenService,
     ) {}
 
     public function execute(string $id, array $data): Result
@@ -37,6 +40,11 @@ class RenewLoanService extends BaseService
             }
             if ($previous->renewal) {
                 return Result::failure(error: "Ya hay una renovación ({$previous->renewal->code()}) esperando aprobación.", code: 422);
+            }
+
+            $cash = $this->ensureCashOpenService->execute($previous->collection_route_id, DeviceTime::accept($data['recorded_at'] ?? null));
+            if (! $cash->isSuccess()) {
+                return $cash;
             }
 
             $prepared = $this->prepareLoanService->execute([

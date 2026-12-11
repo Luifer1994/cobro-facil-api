@@ -23,6 +23,7 @@ class PaymentResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'group_id' => $this->group_id,
             'receipt' => $this->receipt(),
             'status' => $this->status,
             'amount' => $this->amount,

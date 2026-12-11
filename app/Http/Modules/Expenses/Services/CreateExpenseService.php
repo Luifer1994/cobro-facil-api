@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Expenses\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\CashSessions\Services\EnsureCashOpenService;
 use App\Http\Modules\Expenses\Models\Expense;
 use App\Http\Modules\Expenses\Repositories\ExpenseCategoryRepository;
 use App\Http\Modules\Expenses\Repositories\ExpenseRepository;
@@ -23,6 +24,7 @@ class CreateExpenseService extends BaseService
     public function __construct(
         private ExpenseRepository $expenseRepository,
         private ExpenseCategoryRepository $categoryRepository,
+        private EnsureCashOpenService $ensureCashOpenService,
     ) {}
 
     public function execute(array $data): Result
@@ -47,6 +49,10 @@ class CreateExpenseService extends BaseService
 
             $amount = (int) $data['amount'];
             $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
+            $cash = $this->ensureCashOpenService->execute($routeId, $recordedAt);
+            if (! $cash->isSuccess()) {
+                return $cash;
+            }
             if ($category->daily_cap !== null) {
                 [$from, $to] = BusinessDate::range(BusinessDate::of($recordedAt));
                 $spent = $this->expenseRepository->spentInCategory($routeId, $category->id, $from, $to);

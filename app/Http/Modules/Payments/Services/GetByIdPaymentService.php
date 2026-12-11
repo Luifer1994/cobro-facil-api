@@ -20,7 +20,15 @@ class GetByIdPaymentService extends BaseService
                 return Result::failure(error: 'No encontramos este pago en la ruta en la que trabajas.', code: 404);
             }
 
-            return Result::success(message: self::MESSAGE_GET_SUCCESS, data: (new PaymentResource($payment, receipt: true))->resolve());
+            $data = (new PaymentResource($payment, receipt: true))->resolve();
+            // Cobro con varios medios: el recibo muestra todas las partes juntas.
+            if ($payment->group_id) {
+                $parts = $this->paymentRepository->getGroup($payment->group_id);
+                $data['group'] = $parts->map(fn ($part) => ['id' => $part->id, 'amount' => $part->amount, 'method' => $part->paymentMethod?->name])->values();
+                $data['group_total'] = (int) $parts->sum('amount');
+            }
+
+            return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $data);
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_GET_FAILURE, message: $th->getMessage());
         }

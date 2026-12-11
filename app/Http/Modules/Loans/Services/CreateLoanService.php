@@ -3,9 +3,11 @@
 namespace App\Http\Modules\Loans\Services;
 
 use App\Http\Bases\BaseService;
+use App\Http\Modules\CashSessions\Services\EnsureCashOpenService;
 use App\Http\Modules\Loans\Notifications\LoanPendingApprovalNotification;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Push\Support\Push;
+use App\Support\DeviceTime;
 use App\Support\Result;
 
 /** Presta en la ruta activa. Si pasa el tope de quien presta queda por aprobar y todavía no se entrega. */
@@ -14,6 +16,7 @@ class CreateLoanService extends BaseService
     public function __construct(
         private LoanRepository $loanRepository,
         private PrepareLoanService $prepareLoanService,
+        private EnsureCashOpenService $ensureCashOpenService,
     ) {}
 
     public function execute(array $data): Result
@@ -21,6 +24,11 @@ class CreateLoanService extends BaseService
         try {
             if (! empty($data['id']) && ($existing = $this->loanRepository->getById($data['id']))) {
                 return Result::success(message: 'Este crédito ya estaba registrado.', data: ['id' => $existing->id, 'code' => $existing->code(), 'status' => $existing->status]);
+            }
+
+            $cash = $this->ensureCashOpenService->execute(app('active_route_id'), DeviceTime::accept($data['recorded_at'] ?? null));
+            if (! $cash->isSuccess()) {
+                return $cash;
             }
 
             $prepared = $this->prepareLoanService->execute([...$data, 'route_id' => app('active_route_id')]);

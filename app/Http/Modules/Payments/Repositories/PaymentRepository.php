@@ -112,6 +112,13 @@ class PaymentRepository extends BaseRepository
             ->all();
     }
 
+    /** Las partes de un cobro pagado con varios medios. */
+    public function getGroup(string $groupId): Collection
+    {
+        return $this->payment->newQuery()->with(['paymentMethod:id,name,is_system', 'allocations.installment:id,number,due_date'])
+            ->where('group_id', $groupId)->where('status', Payment::STATUS_VALID)->orderBy('created_at')->get();
+    }
+
     public function visitExists(string $id): bool
     {
         return $this->visit->newQuery()->where('id', $id)->exists();

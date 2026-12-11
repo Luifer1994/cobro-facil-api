@@ -21,6 +21,8 @@ class CreatePaymentRequest extends BaseFormRequest
             'note' => ['nullable', 'string', 'max:255'],
             // Hora real del cobro en el celular (DeviceTime decide si se acepta).
             'recorded_at' => ['nullable', 'date'],
+            // Mismo cobro pagado con varios medios: las partes comparten este id.
+            'group_id' => ['nullable', 'uuid'],
         ];
     }
 

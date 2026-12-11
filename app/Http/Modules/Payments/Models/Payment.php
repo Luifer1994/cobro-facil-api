@@ -29,7 +29,7 @@ class Payment extends BaseModel
     protected $table = 'payments';
 
     protected $fillable = [
-        'id',
+        'id', 'group_id',
         'loan_id',
         'client_id',
         'collection_route_id',

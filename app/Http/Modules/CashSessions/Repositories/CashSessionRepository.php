@@ -43,6 +43,16 @@ class CashSessionRepository extends BaseRepository
             ->where('closed_at', '>=', $since)->orderByDesc('closed_at')->first();
     }
 
+    /** ¿Tenía caja abierta el cobrador en la ruta en ese momento? (abierta antes y cerrada después, o todavía abierta). */
+    public function coveredAt(string $userId, string $routeId, string $moment): bool
+    {
+        return $this->session->newQuery()
+            ->where('user_id', $userId)->where('collection_route_id', $routeId)
+            ->where('opened_at', '<=', $moment)
+            ->where(fn ($query) => $query->whereNull('closed_at')->orWhere('closed_at', '>=', $moment))
+            ->exists();
+    }
+
     /** Cajas de un día (abiertas ese día o que siguen abiertas) en las rutas dadas. */
     public function ofDay(array $routeIds, string $from, string $to): Collection
     {
