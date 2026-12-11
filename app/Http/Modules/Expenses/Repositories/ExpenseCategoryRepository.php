@@ -19,11 +19,9 @@ class ExpenseCategoryRepository extends BaseRepository
         return $this->category->newQuery()->where('id', $id)->first();
     }
 
-    /** Todas, en el orden del negocio. La primera vez crea las de siempre. */
+    /** Todas, en el orden del negocio. */
     public function getAll(bool $onlyActive = false): Collection
     {
-        $this->ensureDefaults();
-
         return $this->category->newQuery()
             ->when($onlyActive, fn ($query) => $query->where('is_active', true))
             ->orderBy('sort')
@@ -44,6 +42,7 @@ class ExpenseCategoryRepository extends BaseRepository
             ->exists();
     }
 
+    /** Las de siempre, si el negocio todavía no tiene ninguna (al crear el negocio y en tenants:refresh). */
     public function ensureDefaults(): void
     {
         if ($this->category->newQuery()->exists()) {

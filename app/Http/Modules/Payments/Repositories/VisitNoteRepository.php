@@ -24,15 +24,20 @@ class VisitNoteRepository extends BaseRepository
         return $this->note->newQuery()->whereRaw('lower(text) = ?', [mb_strtolower(trim($text))])->first();
     }
 
-    /** Activas, las más usadas primero. La primera vez crea las de siempre. */
+    /** Las de siempre, si el negocio todavía no tiene ninguna (al crear el negocio y en tenants:refresh). */
+    public function ensureDefaults(): void
+    {
+        if ($this->note->newQuery()->exists()) {
+            return;
+        }
+        foreach (VisitNote::DEFAULTS as $text) {
+            $this->note->newQuery()->create(['id' => (string) Str::uuid7(), 'text' => $text, 'is_active' => true]);
+        }
+    }
+
+    /** Activas, las más usadas primero. */
     public function getActive(): Collection
     {
-        if (! $this->note->newQuery()->exists()) {
-            foreach (VisitNote::DEFAULTS as $text) {
-                $this->note->newQuery()->create(['id' => (string) Str::uuid7(), 'text' => $text, 'is_active' => true]);
-            }
-        }
-
         return $this->note->newQuery()->where('is_active', true)->orderByDesc('uses')->orderBy('created_at')->get();
     }
 

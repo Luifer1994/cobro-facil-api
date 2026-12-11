@@ -3,9 +3,7 @@
 namespace App\Http\Modules\Sync\Services;
 
 use App\Http\Bases\BaseService;
-use App\Http\Modules\Expenses\Repositories\ExpenseCategoryRepository;
 use App\Http\Modules\Holidays\Repositories\HolidayRepository;
-use App\Http\Modules\Payments\Repositories\VisitNoteRepository;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
 use App\Http\Modules\Sync\Support\SyncSerializer;
@@ -32,8 +30,6 @@ class PullChangesService extends BaseService
         private SyncChangeRepository $changes,
         private BusinessSettingRepository $businessSettingRepository,
         private HolidayRepository $holidayRepository,
-        private ExpenseCategoryRepository $expenseCategoryRepository,
-        private VisitNoteRepository $visitNoteRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -50,9 +46,7 @@ class PullChangesService extends BaseService
                 $cursor = 0;
             }
             if ($cursor === 0) {
-                // Categorías de gasto y notas rápidas con que nace el negocio: que ya estén en la primera descarga.
-                $this->expenseCategoryRepository->ensureDefaults();
-                $this->visitNoteRepository->getActive();
+                // Primera descarga: sin ventana de asentamiento (no hay nada en vuelo que adelantar).
                 $settled = now()->addSecond()->toDateTimeString();
             }
 
