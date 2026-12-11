@@ -13,7 +13,7 @@ use App\Http\Modules\Sync\Handlers\PaymentCreateHandler;
 use App\Http\Modules\Sync\Handlers\PaymentNoPayHandler;
 use App\Http\Modules\Sync\Handlers\VisitNoteCreateHandler;
 
-/** Los tipos de comando que entiende el servidor (los mismos de src/sync/outbox/commandTypes.js en la app). */
+/** Los tipos de comando que entiende el servidor: los mismos que declara cada módulo de la app en su manifiesto sin señal (src/modules/<m>/offline). */
 class CommandHandlers
 {
     public const TYPES = [
