@@ -21,7 +21,6 @@ class UserResource extends JsonResource
                 'name' => $role->name,
             ])->values(),
             $this->mergeWhen(tenancy()->initialized, fn () => [
-                'daily_base' => $this->daily_base,
                 'loan_limit' => $this->loan_limit,
                 'can_change_interest' => (bool) $this->can_change_interest,
                 'require_payment_photo' => (bool) $this->require_payment_photo,

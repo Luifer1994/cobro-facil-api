@@ -35,7 +35,6 @@ class CreateUserRequest extends BaseFormRequest
             ...$rules,
             'route_ids' => ['nullable', 'array'],
             'route_ids.*' => ['uuid', 'distinct', 'exists:collection_routes,id'],
-            'daily_base' => ['nullable', 'integer', 'min:0'],
             'loan_limit' => ['nullable', 'integer', 'min:0'],
             'can_change_interest' => ['nullable', 'boolean'],
             'require_payment_photo' => ['nullable', 'boolean'],
@@ -52,7 +51,6 @@ class CreateUserRequest extends BaseFormRequest
             'password' => 'contraseña',
             'role_id' => 'rol',
             'route_ids' => 'rutas',
-            'daily_base' => 'base diaria',
             'loan_limit' => 'tope para prestar sin aprobación',
         ];
     }

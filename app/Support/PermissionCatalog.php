@@ -12,7 +12,11 @@ class PermissionCatalog
 {
     public const CENTRAL_OWNER_ROLE = 'super-admin';
 
-    public const TENANT_OWNER_ROLE = 'Dueño';
+    /** El dueño del negocio: tiene todo (los permisos nuevos le llegan solos) y no se edita. */
+    public const TENANT_OWNER_ROLE = 'Administrador';
+
+    /** Nombre viejo del rol del dueño (antes había un "Administrador" aparte): la migración los une. */
+    public const LEGACY_OWNER_ROLE = 'Dueño';
 
     /** Siempre tienen todos los permisos (los resincroniza el seeder) y no se editan. */
     public const PROTECTED_ROLES = [self::CENTRAL_OWNER_ROLE, self::TENANT_OWNER_ROLE];
@@ -36,6 +40,8 @@ class PermissionCatalog
 
     public const TENANT = [
         ['name' => 'dashboard-view', 'group' => 'dashboard', 'label' => 'Ver inicio'],
+        // Las cifras del negocio en el inicio (recaudo, cartera, utilidad, cobradores). Sin él, cada quien ve su día.
+        ['name' => 'dashboard-business', 'group' => 'dashboard', 'label' => 'Ver las cifras del negocio'],
         ['name' => 'users-list', 'group' => 'users', 'label' => 'Ver usuarios'],
         ['name' => 'users-show', 'group' => 'users', 'label' => 'Ver un usuario'],
         ['name' => 'users-create', 'group' => 'users', 'label' => 'Crear usuarios'],
@@ -82,27 +88,29 @@ class PermissionCatalog
     ];
 
     /**
-     * Roles con que nace cada negocio. El dueño tiene todo; los demás arrancan con estos permisos
-     * y el negocio los ajusta. Un permiso nuevo del catálogo solo se suma a los roles que lo listan.
+     * Roles con que nace cada negocio, además del Administrador (el dueño, con todo). Un permiso nuevo del catálogo solo
+     * se suma a los roles que lo listan; la migración reset_default_roles los deja exactamente así.
+     *
+     * Supervisor: maneja la operación de todas las rutas (cobrar, prestar, aprobar, anular, clientes, gastos, en vivo y
+     * las cifras), pero no administra el negocio: ni usuarios, ni roles, ni configuración, ni medios de pago, ni rutas.
+     * Cobrador: solo lo suyo en sus rutas: su inicio, cobrar, ver sus pagos y créditos, prestar y renovar (registra al
+     * cliente desde el crédito, sin el módulo de clientes) y registrar gastos.
      */
     public const TENANT_ROLES = [
-        'Administrador' => [
-            'dashboard-view', 'users-list', 'users-show', 'users-create', 'users-update',
-            'roles-list', 'roles-show', 'settings-show',
-            'payment-methods-list', 'payment-methods-show', 'payment-methods-create', 'payment-methods-update',
-            'routes-list', 'routes-show', 'routes-create', 'routes-update', 'routes-all-access',
+        'Supervisor' => [
+            'dashboard-view', 'dashboard-business',
+            'routes-list', 'routes-show', 'routes-all-access', 'routes-live',
             'clients-list', 'clients-show', 'clients-create', 'clients-update', 'clients-block',
             'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'loans-approve', 'loans-charges-edit',
             'payments-create', 'payments-list', 'payments-void',
-            'expenses-create', 'expenses-list', 'expenses-void', 'expense-categories-manage', 'routes-live',
+            'expenses-create', 'expenses-list', 'expenses-void',
         ],
-        'Supervisor' => [
-            'dashboard-view', 'settings-show', 'payment-methods-list', 'payment-methods-show', 'routes-list', 'routes-show',
-            'clients-list', 'clients-show', 'clients-block', 'loans-list', 'loans-show', 'loans-approve',
-            'payments-list', 'payments-void', 'expenses-list', 'expenses-void', 'routes-live',
-        ],
-        'Cobrador' => ['dashboard-view', 'settings-show', 'payment-methods-list', 'clients-list', 'clients-show', 'clients-create', 'clients-update',
-            'loans-list', 'loans-show', 'loans-create', 'loans-renew', 'payments-create', 'payments-list', 'expenses-create',
+        'Cobrador' => [
+            'dashboard-view',
+            'payments-create', 'payments-list',
+            'loans-list', 'loans-show', 'loans-create', 'loans-renew',
+            'clients-create',
+            'expenses-create',
         ],
     ];
 

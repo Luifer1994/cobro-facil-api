@@ -97,7 +97,6 @@ class UpdateUserService extends BaseService
 
         return [
             ...$payload,
-            'daily_base' => $data['daily_base'] ?? null,
             'loan_limit' => $data['loan_limit'] ?? null,
             'can_change_interest' => (bool) ($data['can_change_interest'] ?? false),
             'require_payment_photo' => (bool) ($data['require_payment_photo'] ?? false),

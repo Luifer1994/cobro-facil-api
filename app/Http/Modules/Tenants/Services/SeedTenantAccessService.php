@@ -26,7 +26,7 @@ class SeedTenantAccessService extends BaseService
         $user = $this->userRepository->firstOrCreate(
             ['email' => mb_strtolower($data['email'])],
             [
-                'name' => $data['admin_name'] ?? 'Dueño',
+                'name' => $data['admin_name'] ?? 'Administrador',
                 'phone' => $data['phone'] ?? null,
                 'password' => $data['password'],
                 'is_active' => true,

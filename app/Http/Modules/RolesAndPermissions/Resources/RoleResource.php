@@ -13,7 +13,7 @@ class RoleResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            // El dueño (super-admin o Dueño) siempre tiene todo: lo resincroniza el seeder y no se edita.
+            // El dueño (super-admin o Administrador del negocio) siempre tiene todo: lo resincroniza el seeder y no se edita.
             'is_protected' => in_array($this->name, PermissionCatalog::PROTECTED_ROLES, true),
             'permissions' => $this->permissions->map(fn ($permission) => [
                 'id' => $permission->id,

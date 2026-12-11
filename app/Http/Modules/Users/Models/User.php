@@ -15,7 +15,7 @@ class User extends Authenticatable implements JWTSubject
     use HasRoles, HasUuids, Notifiable;
 
     /** Solo existen en la base de un negocio: lo que necesita quien cobra. */
-    public const COLLECTOR_FIELDS = ['daily_base', 'loan_limit', 'can_change_interest', 'require_payment_photo'];
+    public const COLLECTOR_FIELDS = ['loan_limit', 'can_change_interest', 'require_payment_photo'];
 
     protected $table = 'users';
 
@@ -28,7 +28,6 @@ class User extends Authenticatable implements JWTSubject
         'document_number',
         'password',
         'is_active',
-        'daily_base',
         'loan_limit',
         'can_change_interest',
         'require_payment_photo',
@@ -45,7 +44,6 @@ class User extends Authenticatable implements JWTSubject
             'is_active' => 'boolean',
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
-            'daily_base' => 'integer',
             'loan_limit' => 'integer',
             'can_change_interest' => 'boolean',
             'require_payment_photo' => 'boolean',
