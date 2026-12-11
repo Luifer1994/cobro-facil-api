@@ -199,4 +199,39 @@ class DashboardRepository extends BaseRepository
             ->get(['users.id', 'users.name', 'collection_routes.id as route_id', 'collection_routes.name as route', 'collection_routes.color',
                 'last.latitude', 'last.longitude', 'last.accuracy', 'last.battery', 'last.recorded_at']);
     }
+
+    /**
+     * Las casas de los clientes que tocan hoy en las rutas, con cómo van: pagó (y cuánto), no pagó (y el motivo) o
+     * pendiente (y cuánto debe hoy). Solo los que tienen el pin de la casa.
+     */
+    public function dayStops(array $routeIds, string $today, string $from, string $to): \Illuminate\Support\Collection
+    {
+        $owed = DB::table('loan_installments')
+            ->join('loans', 'loans.id', '=', 'loan_installments.loan_id')
+            ->whereIn('loans.collection_route_id', $routeIds)
+            ->where('loans.status', Loan::STATUS_ACTIVE)
+            ->where('loan_installments.due_date', '<=', $today)
+            ->whereColumn('loan_installments.paid', '<', 'loan_installments.amount')
+            ->groupBy('loans.id')
+            ->selectRaw('loans.id as loan_id, sum(loan_installments.amount - loan_installments.paid) as owed');
+        $paid = DB::table('payments')
+            ->whereIn('collection_route_id', $routeIds)->where('status', Payment::STATUS_VALID)->whereBetween('recorded_at', [$from, $to])
+            ->groupBy('loan_id')->selectRaw('loan_id, sum(amount) as paid, max(recorded_at) as paid_at');
+        $visits = DB::table('collection_visits')
+            ->whereIn('collection_route_id', $routeIds)->whereBetween('recorded_at', [$from, $to])
+            ->selectRaw('distinct on (loan_id) loan_id, reason, recorded_at as visited_at')->orderBy('loan_id')->orderByDesc('recorded_at');
+
+        return DB::table('loans')
+            ->join('clients', 'clients.id', '=', 'loans.client_id')
+            ->leftJoinSub($owed, 'owed', 'owed.loan_id', '=', 'loans.id')
+            ->leftJoinSub($paid, 'paid', 'paid.loan_id', '=', 'loans.id')
+            ->leftJoinSub($visits, 'visit', 'visit.loan_id', '=', 'loans.id')
+            ->whereIn('loans.collection_route_id', $routeIds)
+            ->whereNotNull('clients.latitude')
+            ->where(fn ($query) => $query->whereNotNull('owed.loan_id')->orWhereNotNull('paid.loan_id')->orWhereNotNull('visit.loan_id'))
+            ->get([
+                'loans.id as loan_id', 'loans.number', 'loans.collection_route_id as route_id', 'clients.name', 'clients.latitude', 'clients.longitude',
+                'owed.owed', 'paid.paid', 'paid.paid_at', 'visit.reason', 'visit.visited_at',
+            ]);
+    }
 }
