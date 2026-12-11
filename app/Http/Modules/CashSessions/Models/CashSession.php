@@ -55,6 +55,12 @@ class CashSession extends BaseModel
         return $this->belongsTo(User::class, 'closed_by');
     }
 
+    /** Las cuentas de la caja (efectivo y cuentas personales) con su base y, al cerrar, lo que pasó en cada una. */
+    public function accounts(): HasMany
+    {
+        return $this->hasMany(CashSessionAccount::class);
+    }
+
     public function topUps(): HasMany
     {
         return $this->hasMany(CashSessionTopUp::class)->orderBy('created_at');

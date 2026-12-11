@@ -21,6 +21,7 @@ class CreatePaymentMethodService extends BaseService
             $payload = [
                 'name' => trim($data['name']),
                 'is_system' => false,
+                'owner_id' => $data['owner_id'] ?? null,
                 'account_number' => $data['account_number'] ?? null,
                 'account_holder' => $data['account_holder'] ?? null,
                 'require_proof' => (bool) ($data['require_proof'] ?? false),
@@ -46,6 +47,9 @@ class CreatePaymentMethodService extends BaseService
             }
 
             $method = $this->paymentMethodRepository->create($payload);
+            // Una cuenta personal es solo de su dueño; un medio del negocio puede limitarse a ciertas personas.
+            $this->paymentMethodRepository->syncUsers($method, $payload['owner_id'] || empty($data['restrict_users']) ? [] : ($data['user_ids'] ?? []));
+            $method = $this->paymentMethodRepository->getById($method->id);
 
             return Result::success(message: self::MESSAGE_CREATED_SUCCESS, data: (new PaymentMethodResource($method))->resolve());
         } catch (\Throwable $th) {

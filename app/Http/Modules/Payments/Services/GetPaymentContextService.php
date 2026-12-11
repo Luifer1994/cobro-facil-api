@@ -44,10 +44,11 @@ class GetPaymentContextService extends BaseService
                     'overpayment_mode' => $settings->overpayment_mode,
                     'overdue_after' => $settings->overdue_after,
                 ],
-                'payment_methods' => $this->paymentMethodRepository->getActive()->map(fn ($method) => [
+                'payment_methods' => $this->paymentMethodRepository->usableFor((string) auth()->id(), 'collect')->map(fn ($method) => [
                     'id' => $method->id,
                     'name' => $method->name,
                     'is_system' => $method->is_system,
+                    'kind' => $method->is_system ? 'cash' : ($method->owner_id ? 'personal' : 'business'),
                     'logo_url' => $method->logo_url,
                 ])->values(),
                 'no_pay_reasons' => collect(CollectionVisit::REASONS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),

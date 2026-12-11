@@ -120,10 +120,12 @@ class CreateExpenseService extends BaseService
             return [['payment_method_id' => (string) $this->paymentMethodRepository->ensureCash()->id, 'amount' => $amount]];
         }
 
-        $active = $this->paymentMethodRepository->getActive()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        // Se gasta desde lo que tiene en sus manos (efectivo y sus cuentas personales).
+        $userId = (string) auth()->id();
+        $business = (bool) auth()->user()?->can('cash-settle');
         foreach ($parts as $part) {
-            if (! in_array($part['payment_method_id'], $active, true)) {
-                return 'Uno de los medios de pago no está activo.';
+            if (! $this->paymentMethodRepository->usableBy($part['payment_method_id'], $userId, 'spend', $business)) {
+                return 'Ese medio no es tuyo: paga el gasto con tu efectivo o tus cuentas.';
             }
         }
 

@@ -11,9 +11,15 @@ class CashSessionTopUp extends BaseModel
 {
     protected $table = 'cash_session_top_ups';
 
-    protected $fillable = ['id', 'cash_session_id', 'amount', 'note', 'created_by'];
+    protected $fillable = ['id', 'cash_session_id', 'payment_method_id', 'amount', 'note', 'created_by'];
 
     protected $casts = ['amount' => 'integer'];
+
+    /** A qué cuenta llegó (vacío = efectivo). */
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(\App\Http\Modules\PaymentMethods\Models\PaymentMethod::class);
+    }
 
     public function creator(): BelongsTo
     {

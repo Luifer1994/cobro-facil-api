@@ -10,7 +10,11 @@ class OpenCashSessionRequest extends BaseFormRequest
     {
         return [
             'user_id' => ['required', 'uuid'],
-            'base_amount' => ['required', 'integer', 'min:0', 'max:999999999'],
+            'base_amount' => ['required_without:accounts', 'integer', 'min:0', 'max:999999999'],
+            // La base repartida en sus cuentas (efectivo, su Nequi…). Sin esto, toda la base va en efectivo.
+            'accounts' => ['sometimes', 'array', 'max:10'],
+            'accounts.*.payment_method_id' => ['required', 'uuid', 'distinct'],
+            'accounts.*.amount' => ['required', 'integer', 'min:0', 'max:999999999'],
             'note' => ['nullable', 'string', 'max:255'],
         ];
     }

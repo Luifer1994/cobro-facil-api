@@ -27,7 +27,7 @@ class UpdatePaymentMethodService extends BaseService
             }
 
             $payload = [];
-            foreach (['account_number', 'account_holder', 'require_proof', 'is_active'] as $field) {
+            foreach (['account_number', 'account_holder', 'require_proof', 'is_active', 'owner_id'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $payload[$field] = $data[$field];
                 }
@@ -54,6 +54,12 @@ class UpdatePaymentMethodService extends BaseService
             }
 
             $method = $this->paymentMethodRepository->update($id, $payload);
+            if (array_key_exists('restrict_users', $data) || array_key_exists('owner_id', $data)) {
+                $restricted = array_key_exists('restrict_users', $data) ? (bool) $data['restrict_users'] : $method->users()->exists();
+                $this->paymentMethodRepository->syncUsers($method, $method->owner_id || ! $restricted ? [] : ($data['user_ids'] ?? $method->users()->pluck('users.id')->all()));
+                $method->touchSync();
+            }
+            $method = $this->paymentMethodRepository->getById($id);
 
             foreach (array_keys(PaymentMethod::IMAGES) as $field) {
                 $before = $current->{$field.'_url'};

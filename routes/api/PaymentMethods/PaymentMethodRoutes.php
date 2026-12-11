@@ -9,4 +9,8 @@ Route::prefix('payment-methods')->middleware('auth:api')->controller(PaymentMeth
     Route::get('show/{id}', 'show')->middleware('permission:payment-methods-show');
     Route::post('create', 'store')->middleware('permission:payment-methods-create');
     Route::post('update/{id}', 'update')->middleware('permission:payment-methods-update');
+    // Sus propias cuentas (su Nequi, su banco): las registra el mismo usuario.
+    Route::get('mine', 'mine')->middleware('permission:cash-own');
+    Route::post('mine/create', 'storeMine')->middleware('permission:cash-own');
+    Route::post('mine/update/{id}', 'updateMine')->middleware('permission:cash-own');
 });

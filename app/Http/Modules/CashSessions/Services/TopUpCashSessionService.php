@@ -28,7 +28,21 @@ class TopUpCashSessionService extends BaseService
             if (! $session || $session->status !== CashSession::STATUS_OPEN) {
                 return Result::failure(error: 'Esa caja no está abierta.', code: 422);
             }
-            $this->cashSessionRepository->addTopUp($session, ['amount' => (int) $data['amount'], 'note' => isset($data['note']) ? trim($data['note']) ?: null : null, 'created_by' => auth()->id()]);
+            // A qué cuenta llega: efectivo o una cuenta personal de quien tiene la caja (p. ej. le consignan a su Nequi).
+            $methodId = $data['payment_method_id'] ?? null;
+            $hands = $this->cashSessionRepository->handAccountsOf((string) $session->user_id);
+            if ($methodId && ! $hands->contains(fn ($row) => (string) $row->id === (string) $methodId)) {
+                return Result::failure(error: 'La recarga solo puede ir en efectivo o a una cuenta personal de '.$session->collector->name.'.', code: 422);
+            }
+            $this->cashSessionRepository->addTopUp($session, [
+                'amount' => (int) $data['amount'],
+                'payment_method_id' => $methodId,
+                'note' => isset($data['note']) ? trim($data['note']) ?: null : null,
+                'created_by' => auth()->id(),
+            ]);
+            if ($methodId) {
+                $this->cashSessionRepository->saveAccounts($session, [['payment_method_id' => (string) $methodId]]);
+            }
             // La recarga cambia lo que el cobrador ve de su caja: que baje en su próxima sincronización.
             $session->touchSync();
 

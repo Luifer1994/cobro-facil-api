@@ -115,6 +115,13 @@ class SyncSerializer
             'status' => $session->status,
             'base_amount' => $session->base_amount,
             'top_ups' => (int) $session->topUps->sum('amount'),
+            // Por cuenta (efectivo y sus cuentas personales): la base y las recargas, para su caja sin señal.
+            'accounts' => $session->accounts->map(fn ($account) => [
+                'payment_method_id' => $account->payment_method_id,
+                'base_amount' => (int) $account->base_amount,
+                'top_ups' => (int) $session->topUps->filter(fn ($topUp) => (string) ($topUp->payment_method_id ?? '') === (string) $account->payment_method_id
+                    || ($topUp->payment_method_id === null && $account->paymentMethod?->is_system))->sum('amount'),
+            ])->values()->all(),
             'opened_at' => $session->opened_at?->toIso8601String(),
             'closed_at' => $session->closed_at?->toIso8601String(),
             'expected_cash' => $session->expected_cash,

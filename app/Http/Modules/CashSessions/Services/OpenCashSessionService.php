@@ -14,7 +14,8 @@ use App\Support\Result;
 use Illuminate\Support\Str;
 
 /**
- * Abre la caja de un usuario con la base con la que sale (la caja es suya: sirve en todas sus rutas). Cuenta desde su
+ * Abre la caja de un usuario con la base con la que sale, repartida en sus cuentas (efectivo y sus cuentas personales:
+ * p. ej. 150.000 en efectivo y 100.000 en su Nequi). La caja es suya: sirve en todas sus rutas. Cuenta desde su
  * última liquidación de hoy (o desde que empezó el día): lo que hizo antes de que la abrieran también entra. Una sola
  * caja abierta por usuario. Quien liquida puede abrir la de quienes trabajan en sus rutas y la suya.
  */
@@ -39,6 +40,19 @@ class OpenCashSessionService extends BaseService
                 return Result::failure(error: "{$user->name} ya tiene una caja abierta: liquídala primero.", code: 422);
             }
 
+            // La base va repartida en sus cuentas: el efectivo y sus cuentas personales.
+            $hands = $this->cashSessionRepository->handAccountsOf($userId)->keyBy(fn ($row) => (string) $row->id);
+            $cashId = (string) $hands->firstWhere('is_system', true)?->id;
+            $parts = collect($data['accounts'] ?? [['payment_method_id' => $cashId, 'amount' => (int) ($data['base_amount'] ?? 0)]])
+                ->map(fn ($row) => ['payment_method_id' => (string) $row['payment_method_id'], 'base_amount' => (int) $row['amount']]);
+            if ($parts->contains(fn ($row) => ! $hands->has($row['payment_method_id']))) {
+                return Result::failure(error: 'La base solo puede ir en efectivo o en las cuentas personales de '.$user->name.'.', code: 422);
+            }
+            if (! $parts->contains('payment_method_id', $cashId)) {
+                $parts->push(['payment_method_id' => $cashId, 'base_amount' => 0]);
+            }
+            $base = (int) $parts->sum('base_amount');
+
             [$dayStart] = BusinessDate::range(BusinessDate::today());
             $last = $this->cashSessionRepository->lastClosedSince($userId, $dayStart);
             $session = $this->cashSessionRepository->create([
@@ -46,14 +60,16 @@ class OpenCashSessionService extends BaseService
                 'collection_route_id' => null,
                 'user_id' => $userId,
                 'status' => CashSession::STATUS_OPEN,
-                'base_amount' => (int) $data['base_amount'],
+                'base_amount' => $base,
                 'opened_at' => $last?->closed_at ?? $dayStart,
                 'opened_by' => auth()->id(),
                 'open_note' => isset($data['note']) ? trim($data['note']) ?: null : null,
             ]);
+            $this->cashSessionRepository->saveAccounts($session, $parts->all());
+            $session->touchSync();
 
             return Result::success(
-                message: "Caja abierta a {$user->name} con base de ".Money::format((int) $data['base_amount']).'.',
+                message: "Caja abierta a {$user->name} con base de ".Money::format($base).'.',
                 data: (new CashSessionResource($this->cashSessionRepository->getById($session->id)))->resolve(),
                 code: 201,
             );

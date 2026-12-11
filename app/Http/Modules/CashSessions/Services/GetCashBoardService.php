@@ -74,6 +74,9 @@ class GetCashBoardService extends BaseService
                     'closed' => $closed->map(fn ($session) => (new CashSessionResource($session))->resolve())->values(),
                     // Todo lo que hizo ese día, sume las cajas que sume.
                     'day' => $mine->isEmpty() ? null : $this->cashSessionRepository->totals($person->user_id, $from, $until),
+                    // Sus cuentas (efectivo y personales) para abrirle caja, con lo que le quedó en cada una al liquidar.
+                    'hand_accounts' => $this->cashSessionRepository->handAccountsOf($person->user_id)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'is_system' => (bool) $row->is_system, 'logo_url' => $row->logo_url])->values()->all(),
+                    'suggested_base' => $open ? [] : $this->cashSessionRepository->lastKept($person->user_id),
                 ];
             })->sortBy(fn ($row) => [$row['open'] ? 0 : ($row['closed']->isNotEmpty() ? 1 : 2), $row['name']])->values();
 

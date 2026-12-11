@@ -103,7 +103,7 @@ class SyncChangeRepository extends BaseRepository
 
     public function paymentMethods(int $cursor, int $limit, string $settled): Collection
     {
-        return $this->changed(PaymentMethod::query(), $cursor, $limit, $settled);
+        return $this->changed(PaymentMethod::query()->with(['owner:id,name', 'users:id,name']), $cursor, $limit, $settled);
     }
 
     public function settings(int $cursor, int $limit, string $settled): Collection
@@ -120,7 +120,7 @@ class SyncChangeRepository extends BaseRepository
     public function cashSessions(string $userId, int $cursor, int $limit, string $settled, string $since): Collection
     {
         return $this->changed(
-            CashSession::query()->with('topUps:id,cash_session_id,amount')->where('user_id', $userId)
+            CashSession::query()->with(['topUps:id,cash_session_id,amount,payment_method_id', 'accounts.paymentMethod:id,is_system'])->where('user_id', $userId)
                 ->where(fn (Builder $scope) => $scope->where('status', CashSession::STATUS_OPEN)->orWhere('opened_at', '>=', $since)),
             $cursor, $limit, $settled,
         );

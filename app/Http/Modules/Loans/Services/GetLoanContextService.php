@@ -56,10 +56,12 @@ class GetLoanContextService extends BaseService
                     'can_change_interest' => $settings->collectors_can_change_interest || $user->can_change_interest || $canApprove,
                     'can_edit_charges' => $user->can('loans-charges-edit'),
                 ],
-                'payment_methods' => $this->paymentMethodRepository->getActive()->map(fn ($method) => [
+                // Se entrega desde lo que tiene en sus manos: efectivo y sus cuentas.
+                'payment_methods' => $this->paymentMethodRepository->usableFor((string) $user->id, 'spend', $user->can('cash-settle'))->map(fn ($method) => [
                     'id' => $method->id,
                     'name' => $method->name,
                     'is_system' => $method->is_system,
+                    'kind' => $method->is_system ? 'cash' : ($method->owner_id ? 'personal' : 'business'),
                     'logo_url' => $method->logo_url,
                 ])->values(),
             ]);

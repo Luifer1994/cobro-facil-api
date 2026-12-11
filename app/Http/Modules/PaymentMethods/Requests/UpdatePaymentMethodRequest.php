@@ -11,7 +11,14 @@ class UpdatePaymentMethodRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:60', Rule::unique('payment_methods', 'name')->ignore($this->route('id'))],
+            'name' => ['sometimes', 'required', 'string', 'max:60', Rule::unique('payment_methods', 'name')->ignore($this->route('id'))->where(fn ($query) => $this->input('owner_id') ? $query->where('owner_id', $this->input('owner_id')) : $query->whereNull('owner_id'))],
+            // Cuenta personal de un usuario (p. ej. el Nequi de Jhon): su saldo es parte de su caja.
+            'owner_id' => ['nullable', 'uuid', 'exists:users,id'],
+            // Medio del negocio: si `restrict_users`, solo se les muestra al cobrar a `user_ids`; si no, a todos.
+            'restrict_users' => ['nullable', 'boolean'],
+            'user_ids' => ['sometimes', 'array'],
+            'user_ids.*' => ['uuid', 'exists:users,id'],
+
             'account_number' => ['nullable', 'string', 'max:40'],
             'account_holder' => ['nullable', 'string', 'max:120'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

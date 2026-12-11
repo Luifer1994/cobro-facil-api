@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CashSessionRepository extends BaseRepository
 {
-    private const RELATIONS = ['collector:id,name,phone', 'route:id,name,color', 'opener:id,name', 'closer:id,name', 'topUps.creator:id,name'];
+    private const RELATIONS = ['collector:id,name,phone', 'route:id,name,color', 'opener:id,name', 'closer:id,name', 'topUps.creator:id,name', 'topUps.paymentMethod:id,name', 'accounts.paymentMethod:id,name,is_system,logo_url', 'accounts.deliveredTo:id,name'];
 
     public function __construct(protected CashSession $session)
     {
@@ -112,51 +112,117 @@ class CashSessionRepository extends BaseRepository
     }
 
     /**
-     * La cuenta de lo que hizo `userId` en todas sus rutas entre `from` y `to` (más las recargas de la caja, si se da):
-     * cobrado en efectivo y por otros medios (por medio), entregado en créditos (efectivo y otros) y gastos.
+     * Las cuentas que tiene en sus manos `userId`: el efectivo y sus cuentas personales activas (p. ej. su Nequi).
+     *
+     * @return \Illuminate\Support\Collection<int, object{id:string, name:string, is_system:bool, logo_url:?string}>
+     */
+    public function handAccountsOf(string $userId): \Illuminate\Support\Collection
+    {
+        return DB::table('payment_methods')
+            ->where(fn ($query) => $query->where('is_system', true)->orWhere(fn ($own) => $own->where('owner_id', $userId)->where('is_active', true)))
+            ->orderByDesc('is_system')->orderBy('sort')->orderBy('name')
+            ->get(['id', 'name', 'is_system', 'logo_url']);
+    }
+
+    /** Lo que le quedó en cada cuenta al liquidar su última caja (sugerencia de base para la siguiente): [method_id => monto]. */
+    public function lastKept(string $userId): array
+    {
+        $last = $this->session->newQuery()->where('user_id', $userId)->where('status', CashSession::STATUS_CLOSED)->orderByDesc('closed_at')->first();
+
+        return $last ? DB::table('cash_session_accounts')->where('cash_session_id', $last->id)->where('kept', '>', 0)->pluck('kept', 'payment_method_id')->map(fn ($v) => (int) $v)->all() : [];
+    }
+
+    public function saveAccounts(CashSession $session, array $rows): void
+    {
+        foreach ($rows as $row) {
+            $session->accounts()->updateOrCreate(['payment_method_id' => $row['payment_method_id']], $row);
+        }
+    }
+
+    /**
+     * La cuenta de lo que hizo `userId` en todas sus rutas entre `from` y `to`, por cuenta. En sus manos (efectivo y sus
+     * cuentas personales): base + recargas + cobrado − prestado − gastado = lo que debería tener en cada una. Lo cobrado en
+     * cuentas del negocio va aparte (`other_methods`): llegó directo al negocio. Con `sessionId` suma la base y las recargas.
+     * Las claves de siempre (cash_collected, lent_cash, expenses, top_ups) son la suma de lo que está en sus manos.
      */
     public function totals(string $userId, string $from, string $to, ?string $sessionId = null): array
     {
-        $payments = DB::table('payments')
+        $byMethod = fn ($query) => $query->groupBy('payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.owner_id', 'payment_methods.logo_url');
+        $methodColumns = ['payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.owner_id', 'payment_methods.logo_url'];
+
+        $payments = $byMethod(DB::table('payments')
             ->join('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
             ->where('payments.collected_by', $userId)
-            ->where('payments.status', Payment::STATUS_VALID)->whereBetween('payments.recorded_at', [$from, $to])
-            ->groupBy('payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.logo_url')
-            ->get(['payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.logo_url', DB::raw('sum(payments.amount) as amount'), DB::raw('count(*) as count')]);
+            ->where('payments.status', Payment::STATUS_VALID)->whereBetween('payments.recorded_at', [$from, $to]))
+            ->get([...$methodColumns, DB::raw('sum(payments.amount) as amount'), DB::raw('count(*) as count')]);
 
-        $lent = DB::table('loan_disbursements')
+        $delivered = [Loan::STATUS_ACTIVE, Loan::STATUS_RENEWED, Loan::STATUS_PAID];
+        $lent = $byMethod(DB::table('loan_disbursements')
             ->join('loans', 'loans.id', '=', 'loan_disbursements.loan_id')
             ->join('payment_methods', 'payment_methods.id', '=', 'loan_disbursements.payment_method_id')
-            ->where('loans.created_by', $userId)
-            ->whereIn('loans.status', [Loan::STATUS_ACTIVE, Loan::STATUS_RENEWED, Loan::STATUS_PAID])
-            ->whereBetween('loans.created_at', [$from, $to])
-            ->groupBy('payment_methods.is_system')
-            ->get(['payment_methods.is_system', DB::raw('sum(loan_disbursements.amount) as amount'), DB::raw('count(distinct loans.id) as loans')]);
+            ->where('loans.created_by', $userId)->whereIn('loans.status', $delivered)
+            ->whereBetween('loans.created_at', [$from, $to]))
+            ->get([...$methodColumns, DB::raw('sum(loan_disbursements.amount) as amount')]);
+        $loans = DB::table('loans')->where('created_by', $userId)->whereIn('status', $delivered)->whereBetween('created_at', [$from, $to])->count();
 
-        // Solo lo pagado en efectivo sale de la caja; lo pagado con Nequi u otro medio va aparte.
-        $expenses = DB::table('expenses')
-            ->join('expense_payments', 'expense_payments.expense_id', '=', 'expenses.id')
+        $spent = $byMethod(DB::table('expense_payments')
+            ->join('expenses', 'expenses.id', '=', 'expense_payments.expense_id')
             ->join('payment_methods', 'payment_methods.id', '=', 'expense_payments.payment_method_id')
             ->where('expenses.spent_by', $userId)->where('expenses.status', 'valid')
-            ->whereBetween('expenses.recorded_at', [$from, $to])
-            ->selectRaw('coalesce(sum(case when payment_methods.is_system then expense_payments.amount else 0 end), 0) as cash, coalesce(sum(case when payment_methods.is_system then 0 else expense_payments.amount end), 0) as other, count(distinct expenses.id) as count')
-            ->first();
+            ->whereBetween('expenses.recorded_at', [$from, $to]))
+            ->get([...$methodColumns, DB::raw('sum(expense_payments.amount) as amount')]);
+        $expensesCount = DB::table('expenses')->where('spent_by', $userId)->where('status', 'valid')->whereBetween('recorded_at', [$from, $to])->count();
 
-        $cash = $payments->firstWhere('is_system', true);
-        $lentCash = $lent->firstWhere('is_system', true);
+        $cashId = (string) DB::table('payment_methods')->where('is_system', true)->value('id');
+        $bases = $sessionId ? DB::table('cash_session_accounts')->where('cash_session_id', $sessionId)->pluck('base_amount', 'payment_method_id')->all() : [];
+        $topUps = $sessionId
+            ? DB::table('cash_session_top_ups')->where('cash_session_id', $sessionId)->get(['payment_method_id', 'amount'])
+                ->groupBy(fn ($row) => (string) ($row->payment_method_id ?? $cashId))->map(fn ($rows) => (int) $rows->sum('amount'))->all()
+            : [];
+
+        $held = fn ($row) => (bool) $row->is_system || (string) $row->owner_id === $userId;
+        $sumOf = fn ($rows, $id) => (int) ($rows->firstWhere('id', $id)->amount ?? 0);
+
+        // Cuentas: el efectivo siempre, las que tienen base o recargas y las personales con movimiento.
+        $ids = collect([$cashId, ...array_keys($bases), ...array_keys($topUps)])
+            ->merge($payments->filter($held)->pluck('id'))->merge($lent->filter($held)->pluck('id'))->merge($spent->filter($held)->pluck('id'))
+            ->map(fn ($id) => (string) $id)->filter()->unique()->values();
+        $methods = DB::table('payment_methods')->whereIn('id', $ids)->get(['id', 'name', 'is_system', 'logo_url'])->keyBy(fn ($row) => (string) $row->id);
+
+        $accounts = $ids->map(function ($id) use ($methods, $bases, $topUps, $payments, $lent, $spent, $sumOf) {
+            $method = $methods->get($id);
+            $row = [
+                'payment_method_id' => $id,
+                'name' => $method->name ?? 'Cuenta',
+                'is_system' => (bool) ($method->is_system ?? false),
+                'logo_url' => $method->logo_url ?? null,
+                'base' => (int) ($bases[$id] ?? 0),
+                'top_ups' => (int) ($topUps[$id] ?? 0),
+                'collected' => $sumOf($payments, $id),
+                'lent' => $sumOf($lent, $id),
+                'expenses' => $sumOf($spent, $id),
+            ];
+            $row['expected'] = $row['base'] + $row['top_ups'] + $row['collected'] - $row['lent'] - $row['expenses'];
+
+            return $row;
+        })->sortBy(fn ($row) => [$row['is_system'] ? 0 : 1, $row['name']])->values();
+
+        $business = fn ($rows) => $rows->reject($held);
+        $inHands = $payments->filter($held);
 
         return [
-            'cash_collected' => (int) ($cash->amount ?? 0),
-            'cash_payments' => (int) ($cash->count ?? 0),
-            'other_collected' => (int) $payments->where('is_system', false)->sum('amount'),
-            'other_methods' => $payments->where('is_system', false)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'logo_url' => $row->logo_url, 'amount' => (int) $row->amount, 'count' => (int) $row->count])->values()->all(),
-            'lent_cash' => (int) ($lentCash->amount ?? 0),
-            'lent_other' => (int) $lent->where('is_system', false)->sum('amount'),
-            'loans' => (int) $lent->sum('loans'),
-            'expenses' => (int) $expenses->cash,
-            'expenses_other' => (int) $expenses->other,
-            'expenses_count' => (int) $expenses->count,
-            'top_ups' => $sessionId ? (int) DB::table('cash_session_top_ups')->where('cash_session_id', $sessionId)->sum('amount') : 0,
+            'accounts' => $accounts->all(),
+            'cash_collected' => (int) $accounts->sum('collected'),
+            'cash_payments' => (int) $inHands->sum('count'),
+            'other_collected' => (int) $business($payments)->sum('amount'),
+            'other_methods' => $business($payments)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'logo_url' => $row->logo_url, 'amount' => (int) $row->amount, 'count' => (int) $row->count])->values()->all(),
+            'lent_cash' => (int) $accounts->sum('lent'),
+            'lent_other' => (int) $business($lent)->sum('amount'),
+            'loans' => $loans,
+            'expenses' => (int) $accounts->sum('expenses'),
+            'expenses_other' => (int) $business($spent)->sum('amount'),
+            'expenses_count' => $expensesCount,
+            'top_ups' => (int) $accounts->sum('top_ups'),
         ];
     }
 }

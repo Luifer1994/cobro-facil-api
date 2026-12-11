@@ -18,6 +18,7 @@ class GetAllPaymentMethodService extends BaseService
                 (int) ($data['limit'] ?? 10),
                 $data['search'] ?? null,
                 isset($data['active']) ? (bool) $data['active'] : null,
+                $data['kind'] ?? null,
             );
             $methods->setCollection(
                 $methods->getCollection()->map(fn ($method) => (new PaymentMethodResource($method))->resolve())

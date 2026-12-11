@@ -3,8 +3,16 @@
 namespace App\Http\Modules\PaymentMethods\Models;
 
 use App\Http\Bases\BaseModel;
+use App\Http\Modules\Users\Models\User;
 use App\Traits\Syncable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Un medio de pago. Tres clases: el efectivo (`is_system`), los del negocio (Nequi del negocio, Bancolombia…: el cliente
+ * le paga directo al negocio; `users` limita a quiénes se les muestra, sin nadie es para todos) y las cuentas personales
+ * (`owner_id`: p. ej. el Nequi de Jhon, donde le consignan y desde donde presta o paga; su saldo es parte de su caja).
+ */
 class PaymentMethod extends BaseModel
 {
     use Syncable;
@@ -24,6 +32,7 @@ class PaymentMethod extends BaseModel
     protected $fillable = [
         'name',
         'is_system',
+        'owner_id',
         'account_number',
         'account_holder',
         'logo_url',
@@ -43,4 +52,22 @@ class PaymentMethod extends BaseModel
         'is_active' => 'boolean',
         'sort' => 'integer',
     ];
+
+    /** Dueño de la cuenta personal (null: del negocio o el efectivo). */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** A quiénes se les muestra este medio del negocio al cobrar (sin nadie: a todos). */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'payment_method_user');
+    }
+
+    /** ¿La plata de este medio queda en manos de `userId`? (el efectivo o su cuenta personal). */
+    public function isHeldBy(string $userId): bool
+    {
+        return $this->is_system || (string) $this->owner_id === $userId;
+    }
 }

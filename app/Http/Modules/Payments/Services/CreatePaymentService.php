@@ -49,8 +49,9 @@ class CreatePaymentService extends BaseService
             if ($loan->status !== Loan::STATUS_ACTIVE) {
                 return Result::failure(error: "El crédito {$loan->code()} no está activo: no se le puede cobrar.", code: 422);
             }
-            if (! $this->paymentMethodRepository->getActive()->contains('id', $data['payment_method_id'])) {
-                return Result::failure(error: 'Ese medio de pago no está activo.', code: 422);
+            // Efectivo, sus cuentas o las del negocio que tiene asignadas (o que no tienen a nadie asignado).
+            if (! $this->paymentMethodRepository->usableBy((string) $data['payment_method_id'], (string) auth()->id(), 'collect')) {
+                return Result::failure(error: 'Ese medio de pago no está activo o no lo tienes asignado.', code: 422);
             }
 
             // Un cobro hecho sin señal ayer se reparte como de ayer.

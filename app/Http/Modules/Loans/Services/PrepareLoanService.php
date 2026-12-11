@@ -172,10 +172,14 @@ class PrepareLoanService extends BaseService
             return 'Elige cómo entregas el dinero.';
         }
 
+        // Se presta desde lo que tiene en sus manos (efectivo y sus cuentas); al aprobar, los medios son de quien lo creó.
         $active = $this->paymentMethodRepository->getActive()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $userId = (string) auth()->id();
+        $business = (bool) auth()->user()?->can('cash-settle');
         foreach ($parts as $part) {
-            if (! in_array($part['payment_method_id'], $active, true)) {
-                return 'Uno de los medios de entrega no está activo.';
+            $usable = $approving ? in_array($part['payment_method_id'], $active, true) : $this->paymentMethodRepository->usableBy($part['payment_method_id'], $userId, 'spend', $business);
+            if (! $usable) {
+                return 'Uno de los medios de entrega no está activo o no es tuyo: entrega desde tu efectivo o tus cuentas.';
             }
         }
 

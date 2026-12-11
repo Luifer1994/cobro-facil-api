@@ -29,7 +29,14 @@ class GetCashSessionService extends BaseService
                 ? $this->cashSessionRepository->totals($session->user_id, $session->opened_at->toDateTimeString(), now()->toDateTimeString(), $session->id)
                 : null;
 
-            return Result::success(message: self::MESSAGE_GET_SUCCESS, data: (new CashSessionResource($session, $live))->resolve());
+            // Sus cuentas (para recargar o abrir la siguiente) y, ya liquidada, lo que le quedó en cada una (base sugerida).
+            $data = [
+                ...(new CashSessionResource($session, $live))->resolve(),
+                'hand_accounts' => $this->cashSessionRepository->handAccountsOf((string) $session->user_id)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'is_system' => (bool) $row->is_system, 'logo_url' => $row->logo_url])->values()->all(),
+                'next_base' => $session->status === CashSession::STATUS_CLOSED ? $session->accounts->where('kept', '>', 0)->mapWithKeys(fn ($account) => [$account->payment_method_id => (int) $account->kept])->all() : [],
+            ];
+
+            return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $data);
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_GET_FAILURE, message: $th->getMessage());
         }
