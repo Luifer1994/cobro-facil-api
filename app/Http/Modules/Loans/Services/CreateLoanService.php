@@ -26,7 +26,7 @@ class CreateLoanService extends BaseService
                 return Result::success(message: 'Este crédito ya estaba registrado.', data: ['id' => $existing->id, 'code' => $existing->code(), 'status' => $existing->status]);
             }
 
-            $cash = $this->ensureCashOpenService->execute(app('active_route_id'), DeviceTime::accept($data['recorded_at'] ?? null));
+            $cash = $this->ensureCashOpenService->execute(DeviceTime::accept($data['recorded_at'] ?? null));
             if (! $cash->isSuccess()) {
                 return $cash;
             }

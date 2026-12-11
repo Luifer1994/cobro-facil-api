@@ -55,7 +55,7 @@ class CreateExpenseService extends BaseService
                 return Result::failure(error: $payments, code: 422);
             }
             $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
-            $cash = $this->ensureCashOpenService->execute($routeId, $recordedAt);
+            $cash = $this->ensureCashOpenService->execute($recordedAt);
             if (! $cash->isSuccess()) {
                 return $cash;
             }

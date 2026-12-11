@@ -42,7 +42,7 @@ class RenewLoanService extends BaseService
                 return Result::failure(error: "Ya hay una renovación ({$previous->renewal->code()}) esperando aprobación.", code: 422);
             }
 
-            $cash = $this->ensureCashOpenService->execute($previous->collection_route_id, DeviceTime::accept($data['recorded_at'] ?? null));
+            $cash = $this->ensureCashOpenService->execute(DeviceTime::accept($data['recorded_at'] ?? null));
             if (! $cash->isSuccess()) {
                 return $cash;
             }

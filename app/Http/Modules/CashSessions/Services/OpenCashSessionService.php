@@ -7,46 +7,44 @@ use App\Http\Modules\CashSessions\Models\CashSession;
 use App\Http\Modules\CashSessions\Repositories\CashSessionRepository;
 use App\Http\Modules\CashSessions\Resources\CashSessionResource;
 use App\Http\Modules\CollectionRoutes\Repositories\CollectionRouteRepository;
+use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Support\BusinessDate;
 use App\Support\Money;
 use App\Support\Result;
 use Illuminate\Support\Str;
 
 /**
- * Abre la caja de un cobrador en una ruta con la base con la que sale. Cuenta desde la última liquidación de hoy (o desde
- * que empezó el día): lo que cobró antes de que la abrieran también entra. Una sola caja abierta por cobrador y ruta.
+ * Abre la caja de un usuario con la base con la que sale (la caja es suya: sirve en todas sus rutas). Cuenta desde su
+ * última liquidación de hoy (o desde que empezó el día): lo que hizo antes de que la abrieran también entra. Una sola
+ * caja abierta por usuario. Quien liquida puede abrir la de quienes trabajan en sus rutas y la suya.
  */
 class OpenCashSessionService extends BaseService
 {
     public function __construct(
         private CashSessionRepository $cashSessionRepository,
         private CollectionRouteRepository $collectionRouteRepository,
+        private UserRepository $userRepository,
     ) {}
 
     public function execute(array $data): Result
     {
         try {
-            $routes = $this->collectionRouteRepository->getForUser(auth()->user());
-            $assigned = $this->cashSessionRepository->collectorsOf($routes->pluck('id')->all())
-                ->first(fn ($pair) => (string) $pair->user_id === (string) $data['user_id'] && (string) $pair->route_id === (string) $data['collection_route_id']);
-            // Quien liquida también cobra o presta en rutas donde no está asignado: puede abrirse su propia caja.
-            $route = $routes->first(fn ($row) => (string) $row->id === (string) $data['collection_route_id']);
-            if (! $assigned && $route && (string) $data['user_id'] === (string) auth()->id()) {
-                $assigned = (object) ['user_id' => auth()->id(), 'name' => auth()->user()->name, 'route_id' => $route->id, 'route' => $route->name, 'color' => $route->color];
+            $routeIds = $this->collectionRouteRepository->getForUser(auth()->user())->pluck('id')->all();
+            $userId = (string) $data['user_id'];
+            $user = in_array($userId, $this->cashSessionRepository->visibleUserIds($routeIds, (string) auth()->id()), true) ? $this->userRepository->getById($userId) : null;
+            if (! $user) {
+                return Result::failure(error: 'Ese usuario no trabaja en tus rutas.', code: 422);
             }
-            if (! $assigned) {
-                return Result::failure(error: 'Ese cobrador no trabaja en esa ruta.', code: 422);
-            }
-            if ($this->cashSessionRepository->openFor($data['user_id'], $data['collection_route_id'])) {
-                return Result::failure(error: "{$assigned->name} ya tiene una caja abierta en {$assigned->route}: liquídala primero.", code: 422);
+            if ($this->cashSessionRepository->openFor($userId)) {
+                return Result::failure(error: "{$user->name} ya tiene una caja abierta: liquídala primero.", code: 422);
             }
 
             [$dayStart] = BusinessDate::range(BusinessDate::today());
-            $last = $this->cashSessionRepository->lastClosedSince($data['user_id'], $data['collection_route_id'], $dayStart);
+            $last = $this->cashSessionRepository->lastClosedSince($userId, $dayStart);
             $session = $this->cashSessionRepository->create([
                 'id' => (string) Str::uuid7(),
-                'collection_route_id' => $data['collection_route_id'],
-                'user_id' => $data['user_id'],
+                'collection_route_id' => null,
+                'user_id' => $userId,
                 'status' => CashSession::STATUS_OPEN,
                 'base_amount' => (int) $data['base_amount'],
                 'opened_at' => $last?->closed_at ?? $dayStart,
@@ -55,7 +53,7 @@ class OpenCashSessionService extends BaseService
             ]);
 
             return Result::success(
-                message: "Caja abierta a {$assigned->name} con base de ".Money::format((int) $data['base_amount']).'.',
+                message: "Caja abierta a {$user->name} con base de ".Money::format((int) $data['base_amount']).'.',
                 data: (new CashSessionResource($this->cashSessionRepository->getById($session->id)))->resolve(),
                 code: 201,
             );

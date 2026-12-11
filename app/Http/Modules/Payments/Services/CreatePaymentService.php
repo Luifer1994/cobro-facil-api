@@ -55,7 +55,7 @@ class CreatePaymentService extends BaseService
 
             // Un cobro hecho sin señal ayer se reparte como de ayer.
             $recordedAt = DeviceTime::accept($data['recorded_at'] ?? null);
-            $cash = $this->ensureCashOpenService->execute($loan->collection_route_id, $recordedAt);
+            $cash = $this->ensureCashOpenService->execute($recordedAt);
             if (! $cash->isSuccess()) {
                 return $cash;
             }

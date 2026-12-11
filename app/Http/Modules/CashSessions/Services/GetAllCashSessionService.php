@@ -9,7 +9,7 @@ use App\Http\Modules\CollectionRoutes\Repositories\CollectionRouteRepository;
 use App\Support\BusinessDate;
 use App\Support\Result;
 
-/** Historial de cajas (las liquidaciones de días anteriores), por cobrador o ruta. */
+/** Historial de cajas (liquidaciones de días anteriores) de quienes trabajan en las rutas que ve, por cobrador y rango. */
 class GetAllCashSessionService extends BaseService
 {
     public function __construct(
@@ -23,7 +23,8 @@ class GetAllCashSessionService extends BaseService
             $routeIds = $this->collectionRouteRepository->getForUser(auth()->user())->pluck('id')->all();
             [$from] = BusinessDate::range($data['from'] ?? now()->subDays(30)->toDateString());
             [, $to] = BusinessDate::range($data['to'] ?? BusinessDate::today());
-            $page = $this->cashSessionRepository->history($routeIds, (int) ($data['limit'] ?? 20), $data['user_id'] ?? null, $data['route_id'] ?? null, $from, $to);
+            $userIds = $this->cashSessionRepository->visibleUserIds($routeIds, (string) auth()->id());
+            $page = $this->cashSessionRepository->history($userIds, (int) ($data['limit'] ?? 20), $data['user_id'] ?? null, $from, $to, $data['status'] ?? 'closed', (bool) ($data['differences'] ?? false));
             $page->setCollection($page->getCollection()->map(fn ($session) => (new CashSessionResource($session))->resolve()));
 
             return Result::success(message: self::MESSAGE_GETS_SUCCESS, data: $page);

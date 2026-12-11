@@ -193,9 +193,9 @@ Contrato con la app: `cobro-facil-app/docs/PLAN_SIN_CONEXION.md`.
 
 ### Liquidación (cajas)
 
-`CashSessions`: el administrador abre la caja de un cobrador en una ruta con su base (una abierta por cobrador y ruta; varias al día), la recarga y la liquida con el efectivo contado. La cuenta (`CashAccount`) sale de lo que hizo el cobrador mientras la caja estuvo abierta: base + recargas + cobrado en efectivo − créditos entregados en efectivo − gastos. Al cerrar se guarda la foto de la cuenta. Permiso `cash-settle`. El cobrador recibe su caja en el pull.
+`CashSessions`: la caja es de la persona, no de la ruta (sirve en todas sus rutas). Quien liquida la abre con su base (una abierta por persona; varias al día), la recarga y la liquida con el efectivo contado. La cuenta (`CashAccount`) sale de lo que hizo el cobrador mientras la caja estuvo abierta: base + recargas + cobrado en efectivo − créditos entregados en efectivo − gastos. Al cerrar se guarda la foto de la cuenta. Permiso `cash-settle`. El cobrador recibe su caja en el pull.
 
-Sin caja abierta nadie cobra, presta ni gasta (`EnsureCashOpenService`): tampoco el supervisor ni el administrador. Quien liquida puede abrirse su propia caja en una ruta que ve aunque no esté asignado. Con `cash-own` cada uno ve su caja (solo ver; la cierra quien liquida). De los gastos solo resta lo pagado en efectivo (`expense_payments`); lo pagado con otros medios va en `expenses_other`.
+Sin caja abierta nadie cobra, presta ni gasta (`EnsureCashOpenService`): tampoco el supervisor ni el administrador. Quien liquida ve y abre las cajas de quienes trabajan en sus rutas y la suya. El tablero muestra por persona la caja abierta, las liquidadas del día y el total del día; `get-all` es el historial (rango, persona, solo con diferencia). Con `cash-own` cada uno ve su caja (solo ver; la cierra quien liquida). De los gastos solo resta lo pagado en efectivo (`expense_payments`); lo pagado con otros medios va en `expenses_other`.
 
 ### Roles
 

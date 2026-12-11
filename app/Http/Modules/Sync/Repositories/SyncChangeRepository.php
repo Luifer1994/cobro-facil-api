@@ -116,11 +116,11 @@ class SyncChangeRepository extends BaseRepository
         return $this->changed(CollectionRoute::query()->where('id', $routeId), $cursor, $limit, $settled);
     }
 
-    /** Las cajas del propio cobrador en la ruta: la abierta y las de los últimos días (su base, también sin señal). */
-    public function cashSessions(string $routeId, string $userId, int $cursor, int $limit, string $settled, string $since): Collection
+    /** Las cajas del propio usuario (la caja es suya, no de la ruta): la abierta y las de los últimos días, también sin señal. */
+    public function cashSessions(string $userId, int $cursor, int $limit, string $settled, string $since): Collection
     {
         return $this->changed(
-            CashSession::query()->with('topUps:id,cash_session_id,amount')->where('collection_route_id', $routeId)->where('user_id', $userId)
+            CashSession::query()->with('topUps:id,cash_session_id,amount')->where('user_id', $userId)
                 ->where(fn (Builder $scope) => $scope->where('status', CashSession::STATUS_OPEN)->orWhere('opened_at', '>=', $since)),
             $cursor, $limit, $settled,
         );

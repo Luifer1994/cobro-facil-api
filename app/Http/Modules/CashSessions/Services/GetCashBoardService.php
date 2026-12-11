@@ -12,9 +12,10 @@ use App\Support\BusinessDate;
 use App\Support\Result;
 
 /**
- * Liquidación del día (docs/design-system: liquidacion): cada cobrador de cada ruta que ve el usuario con su caja
- * abierta (cuenta en vivo) y las que ya se liquidaron hoy. Sin caja abierta no puede cobrar, prestar ni gastar
- * (EnsureCashOpenService). Arriba, lo que deben entregar entre todos.
+ * Liquidación del día (docs/design-system: liquidacion): una fila por cada persona que trabaja en las rutas que ve el
+ * usuario (la caja es de la persona, no de la ruta). En cada fila: sus rutas, la caja abierta con su cuenta en vivo, las
+ * que ya se liquidaron ese día y lo que hizo en todo el día (todas sus cajas). Sin caja abierta no puede cobrar, prestar
+ * ni gastar (EnsureCashOpenService). Arriba, lo que deben entregar entre todos.
  */
 class GetCashBoardService extends BaseService
 {
@@ -30,28 +31,31 @@ class GetCashBoardService extends BaseService
             $day = $data['date'] ?? BusinessDate::today();
             [$from, $to] = BusinessDate::range($day);
             $now = now()->toDateTimeString();
-            $sessions = $this->cashSessionRepository->ofDay($routeIds, $from, $to);
+            $until = min($to, $now);
+            $selfId = (string) auth()->id();
+            $userIds = $this->cashSessionRepository->visibleUserIds($routeIds, $selfId);
+            $sessions = $this->cashSessionRepository->ofDay($userIds, $from, $to);
             $hero = ['to_deliver' => 0, 'base' => 0, 'cash_collected' => 0, 'lent_cash' => 0, 'expenses' => 0, 'closed' => 0, 'open' => 0];
 
-            $pairs = $this->cashSessionRepository->collectorsOf($routeIds);
-            // Cajas de hoy de quien no está asignado a la ruta (p. ej. el administrador que se abrió la suya).
-            $sessions->reject(fn ($session) => $pairs->contains(fn ($pair) => (string) $pair->user_id === (string) $session->user_id && (string) $pair->route_id === (string) $session->collection_route_id))
-                ->unique(fn ($session) => $session->user_id.'|'.$session->collection_route_id)
-                ->each(fn ($session) => $pairs->push((object) [
-                    'user_id' => $session->user_id,
-                    'name' => $session->collector?->name ?? 'Usuario',
-                    'route_id' => $session->collection_route_id,
-                    'route' => $session->route?->name ?? '',
-                    'color' => $session->route?->color,
-                ]));
+            // Personas: las asignadas a las rutas (con sus rutas) y quien consulta si ese día tuvo caja.
+            $people = $this->cashSessionRepository->collectorsOf($routeIds)->groupBy(fn ($pair) => (string) $pair->user_id)
+                ->map(fn ($pairs) => (object) [
+                    'user_id' => (string) $pairs->first()->user_id,
+                    'name' => $pairs->first()->name,
+                    'routes' => $pairs->map(fn ($pair) => ['id' => $pair->route_id, 'name' => $pair->route, 'color' => $pair->color])->values()->all(),
+                ]);
+            $own = $sessions->firstWhere('user_id', $selfId);
+            if (! $people->has($selfId) && $own) {
+                $people->put($selfId, (object) ['user_id' => $selfId, 'name' => $own->collector?->name ?? 'Tú', 'routes' => []]);
+            }
 
-            $rows = $pairs->map(function ($pair) use ($sessions, $now, &$hero) {
-                $own = $sessions->where('user_id', $pair->user_id)->where('collection_route_id', $pair->route_id)->values();
-                $open = $own->firstWhere('status', CashSession::STATUS_OPEN);
-                $closed = $own->where('status', CashSession::STATUS_CLOSED)->values();
+            $rows = $people->values()->map(function ($person) use ($sessions, $now, $from, $until, &$hero) {
+                $mine = $sessions->where('user_id', $person->user_id)->values();
+                $open = $mine->firstWhere('status', CashSession::STATUS_OPEN);
+                $closed = $mine->where('status', CashSession::STATUS_CLOSED)->values();
                 $openData = null;
                 if ($open) {
-                    $totals = $this->cashSessionRepository->totals($pair->user_id, $pair->route_id, $open->opened_at->toDateTimeString(), $now, $open->id);
+                    $totals = $this->cashSessionRepository->totals($person->user_id, $open->opened_at->toDateTimeString(), $now, $open->id);
                     $openData = (new CashSessionResource($open, $totals))->resolve();
                     $this->add($hero, $open->base_amount + $totals['top_ups'], $totals, CashAccount::expected($open->base_amount, $totals));
                     $hero['open']++;
@@ -60,16 +64,18 @@ class GetCashBoardService extends BaseService
                     $this->add($hero, $session->base_amount + ($session->totals['top_ups'] ?? 0), $session->totals ?? [], 0);
                     $hero['closed']++;
                 }
+
                 return [
-                    'user_id' => $pair->user_id,
-                    'name' => $pair->name,
-                    'route_id' => $pair->route_id,
-                    'route' => $pair->route,
-                    'color' => $pair->color,
+                    'user_id' => $person->user_id,
+                    'name' => $person->name,
+                    'routes' => $person->routes,
+                    'color' => $person->routes[0]['color'] ?? null,
                     'open' => $openData,
                     'closed' => $closed->map(fn ($session) => (new CashSessionResource($session))->resolve())->values(),
+                    // Todo lo que hizo ese día, sume las cajas que sume.
+                    'day' => $mine->isEmpty() ? null : $this->cashSessionRepository->totals($person->user_id, $from, $until),
                 ];
-            })->values();
+            })->sortBy(fn ($row) => [$row['open'] ? 0 : ($row['closed']->isNotEmpty() ? 1 : 2), $row['name']])->values();
 
             return Result::success(message: self::MESSAGE_GETS_SUCCESS, data: ['date' => $day, 'hero' => $hero, 'rows' => $rows]);
         } catch (\Throwable $th) {

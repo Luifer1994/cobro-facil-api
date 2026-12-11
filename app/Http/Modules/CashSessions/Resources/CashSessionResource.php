@@ -25,7 +25,7 @@ class CashSessionResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'collector' => $this->whenLoaded('collector', fn () => ['id' => $this->collector->id, 'name' => $this->collector->name, 'phone' => $this->collector->phone]),
-            'route' => $this->whenLoaded('route', fn () => ['id' => $this->route->id, 'name' => $this->route->name, 'color' => $this->route->color]),
+            'route' => $this->whenLoaded('route', fn () => $this->route ? ['id' => $this->route->id, 'name' => $this->route->name, 'color' => $this->route->color] : null),
             'user_id' => $this->user_id,
             'collection_route_id' => $this->collection_route_id,
             'base_amount' => $this->base_amount,
