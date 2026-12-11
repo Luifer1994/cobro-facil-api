@@ -28,25 +28,35 @@ class TopUpCashSessionService extends BaseService
             if (! $session || $session->status !== CashSession::STATUS_OPEN) {
                 return Result::failure(error: 'Esa caja no está abierta.', code: 422);
             }
-            // A qué cuenta llega: efectivo o una cuenta personal de quien tiene la caja (p. ej. le consignan a su Nequi).
-            $methodId = $data['payment_method_id'] ?? null;
+            // A dónde llega, repartida si hace falta: efectivo y las cuentas personales de quien tiene la caja (p. ej. una
+            // parte en efectivo y otra consignada a su Nequi). Sin `accounts`, todo a `payment_method_id` (o efectivo).
             $hands = $this->cashSessionRepository->handAccountsOf((string) $session->user_id);
-            if ($methodId && ! $hands->contains(fn ($row) => (string) $row->id === (string) $methodId)) {
+            $cashId = (string) $hands->firstWhere('is_system', true)?->id;
+            $parts = collect($data['accounts'] ?? [['payment_method_id' => $data['payment_method_id'] ?? $cashId, 'amount' => (int) ($data['amount'] ?? 0)]])
+                ->map(fn ($row) => ['payment_method_id' => (string) ($row['payment_method_id'] ?: $cashId), 'amount' => (int) $row['amount']])
+                ->filter(fn ($row) => $row['amount'] > 0)->values();
+            if ($parts->isEmpty()) {
+                return Result::failure(error: 'Escribe cuánto le recargas.', code: 422);
+            }
+            if ($parts->contains(fn ($row) => ! $hands->contains(fn ($hand) => (string) $hand->id === $row['payment_method_id']))) {
                 return Result::failure(error: 'La recarga solo puede ir en efectivo o a una cuenta personal de '.$session->collector->name.'.', code: 422);
             }
-            $this->cashSessionRepository->addTopUp($session, [
-                'amount' => (int) $data['amount'],
-                'payment_method_id' => $methodId,
-                'note' => isset($data['note']) ? trim($data['note']) ?: null : null,
-                'created_by' => auth()->id(),
-            ]);
-            if ($methodId) {
-                $this->cashSessionRepository->saveAccounts($session, [['payment_method_id' => (string) $methodId]]);
+            $note = isset($data['note']) ? trim($data['note']) ?: null : null;
+            foreach ($parts as $part) {
+                $this->cashSessionRepository->addTopUp($session, [
+                    'amount' => $part['amount'],
+                    // El efectivo se guarda sin medio (como las recargas de antes).
+                    'payment_method_id' => $part['payment_method_id'] === $cashId ? null : $part['payment_method_id'],
+                    'note' => $note,
+                    'created_by' => auth()->id(),
+                ]);
             }
+            $this->cashSessionRepository->saveAccounts($session, $parts->map(fn ($row) => ['payment_method_id' => $row['payment_method_id']])->all());
+            $total = (int) $parts->sum('amount');
             // La recarga cambia lo que el cobrador ve de su caja: que baje en su próxima sincronización.
             $session->touchSync();
 
-            return Result::success(message: 'Base recargada con '.Money::format((int) $data['amount']).': '.$session->collector->name.' ya la ve en su celular.', data: ['id' => $session->id]);
+            return Result::success(message: 'Base recargada con '.Money::format($total).': '.$session->collector->name.' ya la ve en su celular.', data: ['id' => $session->id]);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos recargar la base.', message: $th->getMessage());
         }

@@ -9,8 +9,12 @@ class TopUpCashSessionRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'integer', 'min:1000', 'max:999999999'],
+            'amount' => ['required_without:accounts', 'integer', 'min:1000', 'max:999999999'],
             'payment_method_id' => ['nullable', 'uuid'],
+            // Repartida: [{ payment_method_id, amount }] en efectivo y sus cuentas.
+            'accounts' => ['sometimes', 'array', 'max:10'],
+            'accounts.*.payment_method_id' => ['nullable', 'uuid', 'distinct'],
+            'accounts.*.amount' => ['required', 'integer', 'min:0', 'max:999999999'],
             'note' => ['nullable', 'string', 'max:255'],
         ];
     }

@@ -26,6 +26,17 @@ class DashboardRepository extends BaseRepository
     }
 
     /** Cobrado por día: [Y-m-d => monto]. */
+    /** El primer día con movimiento en las rutas (el primer cobro o crédito), para "todo". Null si no hay nada. */
+    public function firstActivityDay(array $routeIds): ?string
+    {
+        $first = collect([
+            DB::table('payments')->whereIn('collection_route_id', $routeIds)->min('recorded_at'),
+            DB::table('loans')->whereIn('collection_route_id', $routeIds)->min('created_at'),
+        ])->filter()->min();
+
+        return $first ? \App\Support\BusinessDate::of(\Carbon\CarbonImmutable::parse($first, 'UTC')) : null;
+    }
+
     public function collectedByDay(array $routeIds, string $from, string $to): array
     {
         return DB::table('payments')

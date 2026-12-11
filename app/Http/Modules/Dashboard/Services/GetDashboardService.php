@@ -15,10 +15,21 @@ use Carbon\CarbonImmutable;
  * routes-all-access, si no las suyas). Cada bloque sale solo si tiene el permiso de lo que muestra, nunca por rol:
  * cobros (payments-list), cartera y préstamos (loans-list), gastos (expenses-list), cobradores en vivo (routes-live),
  * créditos por aprobar (loans-approve). `route_id` lo limita a una ruta.
+ *
+ * `from`/`to` (días del negocio) cambian el periodo: cobrado, prestado, gastos, la gráfica, las rutas, los cobradores y
+ * los cobros lejos de la casa salen de ese periodo, y la utilidad se compara con el periodo anterior del mismo largo.
+ * `all`: todo, desde el primer movimiento hasta hoy (la gráfica por mes, sin comparar).
+ * Sin periodo es hoy: con la meta del día (lo que falta por cobrar) y la utilidad del mes contra el mes pasado.
+ * La cartera es siempre la de ahora.
  */
 class GetDashboardService extends BaseService
 {
     public const DAYS = 15;
+
+    /** Más días que esto, la gráfica va por mes. */
+    public const DAILY_MAX_DAYS = 62;
+
+    public const MAX_DAYS = 366;
 
     /** Sin posición hace más de esto, el cobrador sale "sin señal". */
     public const STALE_MINUTES = 10;
@@ -40,26 +51,35 @@ class GetDashboardService extends BaseService
             $settings = $this->businessSettingRepository->current();
             $today = BusinessDate::today();
             [$dayFrom, $dayTo] = BusinessDate::range($today);
+            $everything = ! empty($data['all']);
+            $start = $everything ? ($this->dashboardRepository->firstActivityDay($routeIds) ?? $today) : ($data['from'] ?? $today);
+            $end = $everything ? $today : min($data['to'] ?? $today, $today);
+            if (! $everything && CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) >= self::MAX_DAYS) {
+                return Result::failure(error: 'Elige un periodo de máximo un año.', code: 422);
+            }
+            $isToday = ! $everything && $start === $today && $end === $today;
+            [$from] = BusinessDate::range($start);
+            [, $to] = BusinessDate::range($end);
             $can = fn (string $permission) => $user->can($permission);
-            $result = ['date' => $today, 'routes' => $all->map(fn ($route) => ['id' => $route->id, 'name' => $route->name, 'color' => $route->color])->values()];
+            $result = ['date' => $today, 'period' => ['from' => $start, 'to' => $end, 'today' => $isToday, 'all' => $everything, 'days' => CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) + 1], 'routes' => $all->map(fn ($route) => ['id' => $route->id, 'name' => $route->name, 'color' => $route->color])->values()];
 
             if ($routeIds === []) {
                 return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $result);
             }
 
             if ($can('payments-list')) {
-                $result['today'] = $this->today($routeIds, $today, $dayFrom, $dayTo, $can);
-                $result['daily'] = $this->daily($routeIds, $today);
-                $result['by_route'] = $this->byRoute($routes, $routeIds, $today, $dayFrom, $dayTo);
+                $result['today'] = $isToday ? $this->today($routeIds, $today, $dayFrom, $dayTo, $can) : $this->period($routeIds, $from, $to, $can);
+                $result['daily'] = $isToday ? $this->daily($routeIds, $today) : $this->series($routeIds, $start, $end, $everything);
+                $result['by_route'] = $this->byRoute($routes, $routeIds, $today, $from, $to, $isToday);
             }
             if ($can('loans-list')) {
                 $result['portfolio'] = $this->dashboardRepository->portfolio($routeIds, $today, $settings->overdue_after);
-                $result['month'] = $this->month($routeIds, $today, $can('expenses-list'));
+                $result['month'] = $isToday ? $this->month($routeIds, $today, $can('expenses-list')) : $this->periodProfit($routeIds, $start, $end, $can('expenses-list'), $everything);
             }
             if ($can('routes-live')) {
-                $result['collectors'] = $this->collectors($routeIds, $dayFrom, $dayTo);
+                $result['collectors'] = $this->collectors($routeIds, $from, $to, $dayFrom);
             }
-            $result['alerts'] = $this->alerts($routeIds, $dayFrom, $dayTo, (int) $settings->geofence_meters, $can, $result['collectors'] ?? []);
+            $result['alerts'] = $this->alerts($routeIds, $from, $to, (int) $settings->geofence_meters, $can, $result['collectors'] ?? []);
 
             return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $result);
         } catch (\Throwable $th) {
@@ -88,6 +108,67 @@ class GetDashboardService extends BaseService
         ];
     }
 
+    /** El periodo elegido (no es hoy): lo cobrado, prestado y gastado, y cuántos créditos se visitaron. Sin meta. */
+    private function period(array $routeIds, string $from, string $to, callable $can): array
+    {
+        return [
+            'collected' => array_sum($this->dashboardRepository->collectedByRoute($routeIds, $from, $to)),
+            'pending' => null,
+            'goal' => null,
+            'visits' => null,
+            'visited' => count($this->dashboardRepository->visitedLoans($routeIds, $from, $to)),
+            'loaned' => $can('loans-list') ? $this->dashboardRepository->loanedBetween($routeIds, $from, $to) : null,
+            'expenses' => $can('expenses-list') ? $this->dashboardRepository->expensesBetween($routeIds, $from, $to) : null,
+        ];
+    }
+
+    /** Recaudo del periodo: por día (hasta 62 días) o por mes. */
+    private function series(array $routeIds, string $start, string $end, bool $byMonth = false): array
+    {
+        [$from] = BusinessDate::range($start);
+        [, $to] = BusinessDate::range($end);
+        $byDay = $this->dashboardRepository->collectedByDay($routeIds, $from, $to);
+        $first = CarbonImmutable::parse($start);
+        $days = $first->diffInDays(CarbonImmutable::parse($end)) + 1;
+
+        if (! $byMonth && $days <= self::DAILY_MAX_DAYS) {
+            return collect(range(0, $days - 1))->map(function ($offset) use ($first, $byDay) {
+                $day = $first->addDays($offset)->toDateString();
+
+                return ['date' => $day, 'amount' => $byDay[$day] ?? 0, 'today' => false];
+            })->all();
+        }
+
+        $byMonth = collect($byDay)->groupBy(fn ($amount, $day) => substr($day, 0, 7), true)->map(fn ($days) => (int) $days->sum());
+        $months = [];
+        for ($month = $first->startOfMonth(); $month->lessThanOrEqualTo(CarbonImmutable::parse($end)); $month = $month->addMonthNoOverflow()) {
+            $key = $month->format('Y-m');
+            $months[] = ['date' => $key, 'amount' => $byMonth[$key] ?? 0, 'today' => false, 'month' => true];
+        }
+
+        return $months;
+    }
+
+    /** Utilidad del periodo (interés cobrado menos gastos) contra el periodo anterior del mismo largo. */
+    private function periodProfit(array $routeIds, string $start, string $end, bool $withExpenses, bool $all = false): array
+    {
+        $profit = function (string $a, string $b) use ($routeIds, $withExpenses) {
+            [$from] = BusinessDate::range($a);
+            [, $to] = BusinessDate::range($b);
+
+            return $this->dashboardRepository->interestCollected($routeIds, $from, $to) - ($withExpenses ? $this->dashboardRepository->expensesBetween($routeIds, $from, $to) : 0);
+        };
+        $first = CarbonImmutable::parse($start);
+        $days = $first->diffInDays(CarbonImmutable::parse($end)) + 1;
+        $current = $profit($start, $end);
+        if ($all) {
+            return ['profit' => $current, 'previous' => null, 'trend' => null, 'period' => true, 'all' => true];
+        }
+        $previous = $profit($first->subDays($days)->toDateString(), $first->subDay()->toDateString());
+
+        return ['profit' => $current, 'previous' => $previous, 'trend' => $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : null, 'period' => true];
+    }
+
     /** Recaudo de los últimos 15 días (hoy en curso al final). */
     private function daily(array $routeIds, string $today): array
     {
@@ -103,17 +184,18 @@ class GetDashboardService extends BaseService
         })->all();
     }
 
-    private function byRoute($routes, array $routeIds, string $today, string $from, string $to): array
+    /** Lo cobrado por ruta en el periodo; hoy, con su meta (lo cobrado más lo que falta). */
+    private function byRoute($routes, array $routeIds, string $today, string $from, string $to, bool $isToday): array
     {
         $collected = $this->dashboardRepository->collectedByRoute($routeIds, $from, $to);
-        $owed = $this->dashboardRepository->owedToday($routeIds, $today)->groupBy('route_id')->map(fn ($rows) => (int) $rows->sum('owed'));
+        $owed = $isToday ? $this->dashboardRepository->owedToday($routeIds, $today)->groupBy('route_id')->map(fn ($rows) => (int) $rows->sum('owed')) : collect();
 
         return $routes->map(fn ($route) => [
             'id' => $route->id,
             'name' => $route->name,
             'color' => $route->color,
             'collected' => $collected[$route->id] ?? 0,
-            'goal' => ($collected[$route->id] ?? 0) + ($owed[$route->id] ?? 0),
+            'goal' => $isToday ? ($collected[$route->id] ?? 0) + ($owed[$route->id] ?? 0) : null,
         ])->values()->all();
     }
 
@@ -136,13 +218,14 @@ class GetDashboardService extends BaseService
         return ['profit' => $current, 'previous' => $previous, 'trend' => $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : null];
     }
 
-    private function collectors(array $routeIds, string $from, string $to): array
+    /** Lo que cobró cada cobrador en el periodo y su última posición de hoy (`$dayFrom`). */
+    private function collectors(array $routeIds, string $from, string $to, string $dayFrom): array
     {
         $byCollector = $this->dashboardRepository->collectedByCollector($routeIds, $from, $to);
         $stale = now()->subMinutes(self::STALE_MINUTES);
 
         // Un cobrador con varias rutas sale una vez, con sus rutas juntas.
-        return $this->dashboardRepository->collectors($routeIds, $from)->groupBy('id')->map(function ($rows) use ($byCollector, $stale) {
+        return $this->dashboardRepository->collectors($routeIds, $dayFrom)->groupBy('id')->map(function ($rows) use ($byCollector, $stale) {
             $row = $rows->first();
             $seen = $row->recorded_at ? CarbonImmutable::parse($row->recorded_at, 'UTC') : null;
 
