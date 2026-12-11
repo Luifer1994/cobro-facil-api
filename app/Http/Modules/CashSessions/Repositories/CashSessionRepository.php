@@ -113,8 +113,8 @@ class CashSessionRepository extends BaseRepository
             ->join('payment_methods', 'payment_methods.id', '=', 'payments.payment_method_id')
             ->where('payments.collected_by', $userId)->where('payments.collection_route_id', $routeId)
             ->where('payments.status', Payment::STATUS_VALID)->whereBetween('payments.recorded_at', [$from, $to])
-            ->groupBy('payment_methods.id', 'payment_methods.name', 'payment_methods.is_system')
-            ->get(['payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', DB::raw('sum(payments.amount) as amount'), DB::raw('count(*) as count')]);
+            ->groupBy('payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.logo_url')
+            ->get(['payment_methods.id', 'payment_methods.name', 'payment_methods.is_system', 'payment_methods.logo_url', DB::raw('sum(payments.amount) as amount'), DB::raw('count(*) as count')]);
 
         $lent = DB::table('loan_disbursements')
             ->join('loans', 'loans.id', '=', 'loan_disbursements.loan_id')
@@ -137,7 +137,7 @@ class CashSessionRepository extends BaseRepository
             'cash_collected' => (int) ($cash->amount ?? 0),
             'cash_payments' => (int) ($cash->count ?? 0),
             'other_collected' => (int) $payments->where('is_system', false)->sum('amount'),
-            'other_methods' => $payments->where('is_system', false)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'amount' => (int) $row->amount, 'count' => (int) $row->count])->values()->all(),
+            'other_methods' => $payments->where('is_system', false)->map(fn ($row) => ['id' => $row->id, 'name' => $row->name, 'logo_url' => $row->logo_url, 'amount' => (int) $row->amount, 'count' => (int) $row->count])->values()->all(),
             'lent_cash' => (int) ($lentCash->amount ?? 0),
             'lent_other' => (int) $lent->where('is_system', false)->sum('amount'),
             'loans' => (int) $lent->sum('loans'),

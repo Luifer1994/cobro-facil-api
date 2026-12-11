@@ -28,6 +28,7 @@ class GetAllLoanService extends BaseService
                 $data['filter'] ?? 'active',
                 BusinessDate::today(),
                 $overdueAfter,
+                array_intersect_key($data, array_flip(['date_by', 'date_from', 'date_to', 'frequency', 'origin'])),
             );
             $loans->setCollection($loans->getCollection()->map(fn ($loan) => (new LoanResource($loan, $overdueAfter))->resolve()));
 

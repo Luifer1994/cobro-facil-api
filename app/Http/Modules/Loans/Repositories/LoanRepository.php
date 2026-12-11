@@ -22,9 +22,13 @@ class LoanRepository extends BaseRepository
      * Créditos de la ruta. filter: active | pending | late | mora | paid | renewed | rejected | all.
      * late y mora salen de las cuotas vencidas a `today` contra el umbral de mora del negocio.
      */
-    public function getAll(string $routeId, int $limit, ?string $search, string $filter, string $today, int $overdueAfter): LengthAwarePaginator
+    /**
+     * `$extra`: date_by (start|end), date_from, date_to (días del negocio), frequency y origin (new|renewal).
+     */
+    public function getAll(string $routeId, int $limit, ?string $search, string $filter, string $today, int $overdueAfter, array $extra = []): LengthAwarePaginator
     {
         $overdue = fn ($query) => $query->where('due_date', '<', $today)->whereColumn('paid', '<', 'amount');
+        $dateColumn = ($extra['date_by'] ?? 'start') === 'end' ? 'end_date' : 'start_date';
 
         return $this->loan->newQuery()
             ->with(self::LIST_RELATIONS)
@@ -37,6 +41,11 @@ class LoanRepository extends BaseRepository
                 ->whereHas('installments', $overdue, '>=', max(1, $overdueAfter)))
             ->when(in_array($filter, ['pending', 'paid', 'renewed', 'rejected'], true), fn ($query) => $query->where('status', $filter))
             ->when($search, fn ($query) => $this->search($query, $search))
+            ->when($extra['date_from'] ?? null, fn ($query, $from) => $query->whereDate($dateColumn, '>=', $from))
+            ->when($extra['date_to'] ?? null, fn ($query, $to) => $query->whereDate($dateColumn, '<=', $to))
+            ->when($extra['frequency'] ?? null, fn ($query, $frequency) => $query->where('frequency', $frequency))
+            ->when(($extra['origin'] ?? null) === 'new', fn ($query) => $query->whereNull('renewed_from_id'))
+            ->when(($extra['origin'] ?? null) === 'renewal', fn ($query) => $query->whereNotNull('renewed_from_id'))
             ->orderByDesc('number')
             ->paginate($limit);
     }
