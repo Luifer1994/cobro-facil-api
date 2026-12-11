@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\Handler;
+use App\Http\Middleware\CompressJsonResponse;
 use App\Http\Middleware\InitializeTenancyByHeader;
 use App\Http\Middleware\SetActiveRouteMiddleware;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -39,6 +40,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenancy.header' => InitializeTenancyByHeader::class,
             'route.active' => SetActiveRouteMiddleware::class,
         ]);
+
+        // El JSON del API sale comprimido (gzip) si el cliente lo acepta: la primera descarga del celular pesa mucho menos.
+        $middleware->api(append: [CompressJsonResponse::class]);
 
         // auth:api tiene prioridad sobre el resto y, si corre primero, busca el usuario
         // en la base central. El negocio tiene que abrirse antes.
