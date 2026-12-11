@@ -42,13 +42,26 @@ class UserRepository extends BaseRepository
             })
             ->when($roleId, fn ($query) => $query->whereHas('roles', fn ($roles) => $roles->where('id', $roleId)))
             ->when($active !== null, fn ($query) => $query->where('is_active', $active))
+            ->where('is_hidden', false)
             ->orderBy('name')
             ->paginate($limit);
     }
 
+    /** Un usuario oculto (root) solo lo ve él mismo: para los demás no existe (404). */
     public function getById(string $id): ?User
     {
-        return $this->userModel->newQuery()->with($this->relations())->where('id', $id)->first();
+        return $this->userModel->newQuery()->with($this->relations())->where('id', $id)
+            ->where(fn ($query) => $query->where('is_hidden', false)->orWhere('id', auth()->id()))
+            ->first();
+    }
+
+    /** Crea o actualiza el usuario oculto del dueño de la plataforma (sin pasar por los campos que llenan los formularios). */
+    public function upsertHidden(string $email, string $name, string $passwordOrHash): User
+    {
+        $user = $this->userModel->newQuery()->where('email', mb_strtolower($email))->first() ?? $this->userModel->newInstance();
+        $user->forceFill(['email' => mb_strtolower($email), 'name' => $name, 'password' => $passwordOrHash, 'is_active' => true, 'is_hidden' => true])->save();
+
+        return $user;
     }
 
     public function syncRoutes(User $user, array $routeIds): void
@@ -66,6 +79,7 @@ class UserRepository extends BaseRepository
     {
         return $this->userModel->newQuery()
             ->where('is_active', true)
+            ->where('is_hidden', false)
             ->with('routes:id')
             ->get()
             ->filter(fn (User $user): bool => $user->can($permission)

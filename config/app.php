@@ -127,6 +127,16 @@ return [
     | Cloudflare R2 (API de S3). Mismo bucket y mismo patrón que Blyfast (App\Traits\CloudflareR2).
     | Todo lo de Cobro Fácil va bajo `folder` y cada negocio en su carpeta: {folder}/{tenant_id}/...
     */
+    /*
+    | El dueño de la plataforma (root): se crea al instalar y en cada negocio nuevo, y no sale en ningún listado.
+    | Sin ROOT_EMAIL no se crea. `php artisan root:sync` lo pone en los negocios que ya existen (y aplica ROOT_PASSWORD).
+    */
+    'root' => [
+        'email' => env('ROOT_EMAIL'),
+        'name' => env('ROOT_NAME', 'Root'),
+        'password' => env('ROOT_PASSWORD'),
+    ],
+
     'bucket' => [
         'name' => env('BUCKET_NAME', 'blyfast'),
         'folder' => env('BUCKET_FOLDER', 'cobro-facil'),

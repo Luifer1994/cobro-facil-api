@@ -49,7 +49,7 @@ class UpdateUserService extends BaseService
             $roleBefore = $current->roles->first()?->name;
             $routesBefore = tenancy()->initialized ? $current->routes()->pluck('name')->sort()->values()->all() : [];
             $user = $this->userRepository->update($id, $payload);
-            $role = $this->roleRepository->findOrFail($data['role_id']);
+            $role = $this->roleRepository->findAssignableOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
             if (tenancy()->initialized) {

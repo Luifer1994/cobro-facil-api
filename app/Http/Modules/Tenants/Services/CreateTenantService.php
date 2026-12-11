@@ -5,6 +5,7 @@ namespace App\Http\Modules\Tenants\Services;
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
 use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
+use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Support\Result;
 use Illuminate\Support\Str;
 
@@ -14,6 +15,8 @@ class CreateTenantService extends BaseService
         private SeedTenantAccessService $seedTenantAccessService,
         private TenantRepository $tenantRepository,
         private TenantUserLoginRepository $tenantUserLoginRepository,
+        private SeedRootAccessService $seedRootAccessService,
+        private UserRepository $userRepository,
     ) {}
 
     public function execute(array $data): Result
@@ -32,6 +35,9 @@ class CreateTenantService extends BaseService
                 'is_active' => true,
             ]);
 
+            // El dueño de la plataforma entra también a este negocio, con su misma contraseña (oculto).
+            $rootHash = config('app.root.email') ? $this->userRepository->getByEmail(config('app.root.email'))?->getAuthPassword() : null;
+
             tenancy()->initialize($tenant);
             $started = true;
 
@@ -39,6 +45,9 @@ class CreateTenantService extends BaseService
             $user = $seed->getData();
 
             $this->tenantUserLoginRepository->sync((string) $tenant->getTenantKey(), $user->id, $user->email, $user->phone, true);
+            if ($rootHash) {
+                $this->seedRootAccessService->execute(['hash' => $rootHash]);
+            }
 
             return Result::success(message: 'Negocio creado', data: $tenant->toLimitedArray());
         } catch (\Throwable $th) {

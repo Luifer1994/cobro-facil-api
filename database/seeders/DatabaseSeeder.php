@@ -8,6 +8,7 @@ use App\Http\Modules\Tenants\Services\RefreshTenantService;
 use App\Http\Modules\Tenants\Services\SeedCentralAccessService;
 use App\Http\Modules\Tenants\Services\SeedTenantAccessService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 
 class DatabaseSeeder extends Seeder
 {
@@ -58,5 +59,8 @@ class DatabaseSeeder extends Seeder
                 throw new \RuntimeException($result->getError().' '.$result->getMessage());
             }
         }
+
+        // El dueño de la plataforma (ROOT_EMAIL): en la plataforma y en cada negocio, oculto.
+        Artisan::call('root:sync');
     }
 }

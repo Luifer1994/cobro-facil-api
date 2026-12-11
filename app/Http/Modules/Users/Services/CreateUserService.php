@@ -30,7 +30,7 @@ class CreateUserService extends BaseService
                 'password' => $data['password'],
             ]);
 
-            $role = $this->roleRepository->findOrFail($data['role_id']);
+            $role = $this->roleRepository->findAssignableOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
             // En un negocio, el celular y el correo entran al índice central para el login.

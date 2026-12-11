@@ -37,10 +37,21 @@ class AuditLogRepository extends BaseRepository
     {
         return $this->auditLog->newQuery()
             ->whereNotNull('user_id')
+            ->where(fn ($query) => $this->withoutHidden($query))
             ->selectRaw('user_id, max(user_name) as user_name, count(*) as total')
             ->groupBy('user_id')
             ->orderBy('user_name')
             ->get();
+    }
+
+    /** Lo que hizo un usuario oculto (root) no se le muestra a nadie más; root lo ve todo. */
+    private function withoutHidden($query)
+    {
+        if (auth()->user()?->is_hidden) {
+            return $query;
+        }
+
+        return $query->whereNull('user_id')->orWhereNotIn('user_id', fn ($hidden) => $hidden->select('id')->from('users')->where('is_hidden', true));
     }
 
     private function filtered(array $filters): Builder
@@ -48,6 +59,7 @@ class AuditLogRepository extends BaseRepository
         $search = trim((string) ($filters['search'] ?? ''));
 
         return $this->auditLog->newQuery()
+            ->where(fn ($query) => $this->withoutHidden($query))
             ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category', $category))
             ->when($filters['user_id'] ?? null, fn ($query, $userId) => $query->where('user_id', $userId))
             ->when($filters['route_id'] ?? null, fn ($query, $routeId) => $query->where('collection_route_id', $routeId))

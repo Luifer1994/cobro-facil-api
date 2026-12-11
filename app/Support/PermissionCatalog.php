@@ -18,8 +18,14 @@ class PermissionCatalog
     /** Nombre viejo del rol del dueño (antes había un "Administrador" aparte): la migración los une. */
     public const LEGACY_OWNER_ROLE = 'Dueño';
 
+    /**
+     * El dueño de la plataforma: tiene todo en la plataforma y en cada negocio. Ni el rol ni sus usuarios salen en
+     * listados (ver SeedRootAccessService y users.is_hidden).
+     */
+    public const ROOT_ROLE = 'root';
+
     /** Siempre tienen todos los permisos (los resincroniza el seeder) y no se editan. */
-    public const PROTECTED_ROLES = [self::CENTRAL_OWNER_ROLE, self::TENANT_OWNER_ROLE];
+    public const PROTECTED_ROLES = [self::CENTRAL_OWNER_ROLE, self::TENANT_OWNER_ROLE, self::ROOT_ROLE];
 
     public const CENTRAL = [
         ['name' => 'dashboard-view', 'group' => 'dashboard', 'label' => 'Ver inicio'],

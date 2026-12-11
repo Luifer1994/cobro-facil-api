@@ -46,6 +46,7 @@ class User extends Authenticatable implements JWTSubject
         return [
             'is_active' => 'boolean',
             'password' => 'hashed',
+            'is_hidden' => 'boolean',
             'email_verified_at' => 'datetime',
             'loan_limit' => 'integer',
             'can_change_interest' => 'boolean',
@@ -74,6 +75,10 @@ class User extends Authenticatable implements JWTSubject
     /** Bitácora: crear un usuario y cambiar sus datos, topes o activarlo. El rol y las rutas los cuenta el servicio. */
     public function auditEvent(string $event): ?array
     {
+        // El dueño de la plataforma no deja rastro en la bitácora de un negocio.
+        if ($this->is_hidden) {
+            return null;
+        }
         if ($event === 'created') {
             return ['category' => 'users', 'action' => 'user.created', 'summary' => "creó el usuario {$this->name}", 'detail' => implode(' · ', array_filter([$this->phone, $this->email]))];
         }
