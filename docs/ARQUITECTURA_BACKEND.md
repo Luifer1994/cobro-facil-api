@@ -177,6 +177,24 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 
 - `*-list` es tener el módulo. Lo que un flujo necesita de otro módulo se permite con el permiso del flujo: buscar por cédula y registrar clientes también con `loans-create`; ver un cliente también con `loans-create|loans-renew`.
 
+### Sin conexión (módulo Sync)
+
+Contrato con la app: `cobro-facil-app/docs/PLAN_SIN_CONEXION.md`.
+
+- **`Syncable`** (`app/Traits`): cada insert o update toma `sync_version` de la secuencia global `sync_version_seq`; un borrado deja rastro en `sync_deletions`. Lo que cambia por dentro de un crédito (cuotas, pagos) sube su versión con `touchSync()`.
+- **`sync/pull`** (`PullChangesService`): cambios de la ruta activa con versión mayor al cursor, por tabla y en orden, hasta `limit`; cursor seguro (si una tabla se llena, el cursor es la menor de las últimas versiones llenas) y ventana de asentamiento de 2 s. Serializa con `SyncSerializer` (los Resources de siempre + ids crudos + `sync_version`).
+- **`sync/push`** (`PushCommandsService`): cada comando pasa por su handler (`Sync/Handlers`, uno por tipo) que valida con las reglas del FormRequest del endpoint (`CommandValidator`) y llama al service de siempre. Idempotente por id (`sync_commands`); `retry` no se guarda. La hora real llega en `recorded_at` y la decide `DeviceTime` (5 min al futuro, 7 días atrás).
+- **`sync/positions`**, `sync/live`, `sync/trail`: el rastro GPS; la última posición sale por Reverb en `tenant.{id}.live` (`position.updated`, permiso routes-live).
+- Un tipo nuevo de comando: handler en `Sync/Handlers`, registrarlo en `CommandHandlers::TYPES` y el mismo nombre en `src/sync/outbox/commandTypes.js` de la app.
+
+### Gastos
+
+`Expenses`: categorías del negocio con ícono, tope diario por ruta y foto obligatoria (se crean las de siempre la primera vez); gastos de la ruta activa (registrar, listar por rango, resumen por categoría, anular). Permisos `expenses-create`, `expenses-list`, `expenses-void`, `expense-categories-manage`.
+
+### Panel
+
+`Dashboard` (`GET dashboard/business`): sobre las rutas que ve el usuario, cada bloque según el permiso de lo que muestra (payments-list, loans-list, expenses-list, routes-live, loans-approve), nunca por rol. Las cifras salen en SQL en `DashboardRepository`.
+
 ## 8. Checklist de un caso de uso nuevo
 
 1. Repository con la consulta, con nombre de intención.
