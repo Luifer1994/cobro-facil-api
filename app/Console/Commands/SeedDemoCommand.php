@@ -36,7 +36,7 @@ class SeedDemoCommand extends Command
 
             $wanted = $this->option('route');
             $route = DB::table('collection_routes')->where('is_active', true)
-                ->when($wanted, fn ($query) => $query->where(fn ($inner) => $inner->where('id', $wanted)->orWhere('name', $wanted)))
+                ->when($wanted, fn ($query) => \Illuminate\Support\Str::isUuid($wanted) ? $query->where('id', $wanted) : $query->where('name', $wanted))
                 ->when(! $wanted, fn ($query) => $query->orderByRaw('max_portfolio is not null')->orderBy('name'))
                 ->first();
             if (! $route) {
