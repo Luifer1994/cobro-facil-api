@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Sync\Repositories;
 
 use App\Http\Bases\BaseRepository;
+use App\Http\Modules\CashSessions\Models\CashSession;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
 use App\Http\Modules\Expenses\Models\Expense;
@@ -113,6 +114,16 @@ class SyncChangeRepository extends BaseRepository
     public function routes(string $routeId, int $cursor, int $limit, string $settled): Collection
     {
         return $this->changed(CollectionRoute::query()->where('id', $routeId), $cursor, $limit, $settled);
+    }
+
+    /** Las cajas del propio cobrador en la ruta: la abierta y las de los últimos días (su base, también sin señal). */
+    public function cashSessions(string $routeId, string $userId, int $cursor, int $limit, string $settled, string $since): Collection
+    {
+        return $this->changed(
+            CashSession::query()->with('topUps:id,cash_session_id,amount')->where('collection_route_id', $routeId)->where('user_id', $userId)
+                ->where(fn (Builder $scope) => $scope->where('status', CashSession::STATUS_OPEN)->orWhere('opened_at', '>=', $since)),
+            $cursor, $limit, $settled,
+        );
     }
 
     public function visitNotes(int $cursor, int $limit, string $settled): Collection

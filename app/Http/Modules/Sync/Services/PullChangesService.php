@@ -67,6 +67,7 @@ class PullChangesService extends BaseService
                 'settings' => $this->changes->settings($cursor, $limit, $settled),
                 'routes' => $this->changes->routes($routeId, $cursor, $limit, $settled),
                 'visit_notes' => $this->changes->visitNotes($cursor, $limit, $settled),
+                'cash_sessions' => $this->changes->cashSessions($routeId, $userId, $cursor, $limit, $settled, now()->subDays(7)->toDateTimeString()),
             ];
             $deletions = $this->changes->deletions($routeId, $cursor, $limit, $settled);
 
@@ -123,6 +124,7 @@ class PullChangesService extends BaseService
             'collection_visits' => 'visits',
             'business_settings' => 'settings',
             'collection_routes' => 'routes',
+            'cash_sessions' => 'cash_sessions',
             default => $table,
         };
     }

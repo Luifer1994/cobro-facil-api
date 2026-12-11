@@ -83,6 +83,8 @@ class PermissionCatalog
         ['name' => 'expenses-list', 'group' => 'expenses', 'label' => 'Ver gastos'],
         ['name' => 'expenses-void', 'group' => 'expenses', 'label' => 'Anular gastos'],
         ['name' => 'expense-categories-manage', 'group' => 'expenses', 'label' => 'Categorías y topes de gastos'],
+        // Liquidar a los cobradores: abrir su caja con la base, recargarla y cerrarla contando el efectivo.
+        ['name' => 'cash-settle', 'group' => 'cash', 'label' => 'Liquidar y abrir cajas'],
         // Mapa en vivo: dónde va cada cobrador y su rastro del día.
         ['name' => 'routes-live', 'group' => 'routes', 'label' => 'Ver el mapa en vivo'],
     ];
@@ -126,5 +128,6 @@ class PermissionCatalog
         'loans' => 'Créditos',
         'payments' => 'Cobros',
         'expenses' => 'Gastos',
+        'cash' => 'Caja',
     ];
 }

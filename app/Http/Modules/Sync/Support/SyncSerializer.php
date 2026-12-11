@@ -106,6 +106,24 @@ class SyncSerializer
         return [...(new CollectionRouteResource($route))->resolve(), 'sync_version' => (int) $route->sync_version];
     }
 
+    public function cashSession(Model $session): array
+    {
+        return [
+            'id' => $session->id,
+            'collection_route_id' => $session->collection_route_id,
+            'user_id' => $session->user_id,
+            'status' => $session->status,
+            'base_amount' => $session->base_amount,
+            'top_ups' => (int) $session->topUps->sum('amount'),
+            'opened_at' => $session->opened_at?->toIso8601String(),
+            'closed_at' => $session->closed_at?->toIso8601String(),
+            'expected_cash' => $session->expected_cash,
+            'counted_cash' => $session->counted_cash,
+            'difference' => $session->difference,
+            'sync_version' => (int) $session->sync_version,
+        ];
+    }
+
     public function visitNote(Model $note): array
     {
         return [...(new VisitNoteResource($note))->resolve(), 'sync_version' => (int) $note->sync_version];
@@ -124,6 +142,7 @@ class SyncSerializer
             'settings' => 'setting',
             'routes' => 'route',
             'visit_notes' => 'visitNote',
+            'cash_sessions' => 'cashSession',
         };
     }
 }
