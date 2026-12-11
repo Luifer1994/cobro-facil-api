@@ -191,6 +191,14 @@ Contrato con la app: `cobro-facil-app/docs/PLAN_SIN_CONEXION.md`.
 
 `Expenses`: categorías del negocio con ícono, tope diario por ruta y foto obligatoria (se crean las de siempre la primera vez); gastos de la ruta activa (registrar, listar por rango, resumen por categoría, anular). Permisos `expenses-create`, `expenses-list`, `expenses-void`, `expense-categories-manage`.
 
+### Liquidación (cajas)
+
+`CashSessions`: el administrador abre la caja de un cobrador en una ruta con su base (una abierta por cobrador y ruta; varias al día), la recarga y la liquida con el efectivo contado. La cuenta (`CashAccount`) sale de lo que hizo el cobrador mientras la caja estuvo abierta: base + recargas + cobrado en efectivo − créditos entregados en efectivo − gastos. Al cerrar se guarda la foto de la cuenta. Permiso `cash-settle`. El cobrador recibe su caja en el pull.
+
+### Roles
+
+`PermissionCatalog`: super-admin (central), Administrador (dueño del negocio, todos los permisos, protegido), Supervisor y Cobrador. La migración `reset_default_roles` deja los negocios existentes así (une el viejo Dueño con Administrador).
+
 ### Panel
 
 `Dashboard` (`GET dashboard/business`): sobre las rutas que ve el usuario, cada bloque según el permiso de lo que muestra (payments-list, loans-list, expenses-list, routes-live, loans-approve), nunca por rol. Las cifras salen en SQL en `DashboardRepository`.
