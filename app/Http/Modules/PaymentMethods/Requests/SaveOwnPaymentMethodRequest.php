@@ -15,6 +15,11 @@ class SaveOwnPaymentMethodRequest extends BaseFormRequest
             'account_number' => ['nullable', 'string', 'max:40'],
             'account_holder' => ['nullable', 'string', 'max:120'],
             'is_active' => ['nullable', 'boolean'],
+            // El QR de su Nequi para que el cliente le pague ahí, y el logo (opcionales).
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
+            'qr' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_qr' => ['nullable', 'boolean'],
         ];
     }
 
@@ -25,6 +30,6 @@ class SaveOwnPaymentMethodRequest extends BaseFormRequest
 
     public function attributes(): array
     {
-        return ['name' => 'nombre', 'account_number' => 'número de cuenta', 'account_holder' => 'a nombre de'];
+        return ['name' => 'nombre', 'account_number' => 'número de cuenta', 'account_holder' => 'a nombre de', 'logo' => 'logo', 'qr' => 'imagen del QR'];
     }
 }
