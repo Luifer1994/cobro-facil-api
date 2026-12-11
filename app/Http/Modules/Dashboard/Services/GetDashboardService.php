@@ -33,16 +33,15 @@ class GetDashboardService extends BaseService
     {
         try {
             $user = auth()->user();
-            $routes = $this->collectionRouteRepository->getForUser($user);
-            if (! empty($data['route_id'])) {
-                $routes = $routes->where('id', $data['route_id'])->values();
-            }
+            // `routes` lleva siempre todas las que ve (para elegir otra); las cifras salen solo de la elegida.
+            $all = $this->collectionRouteRepository->getForUser($user);
+            $routes = empty($data['route_id']) ? $all : $all->where('id', $data['route_id'])->values();
             $routeIds = $routes->pluck('id')->all();
             $settings = $this->businessSettingRepository->current();
             $today = BusinessDate::today();
             [$dayFrom, $dayTo] = BusinessDate::range($today);
             $can = fn (string $permission) => $user->can($permission);
-            $result = ['date' => $today, 'routes' => $routes->map(fn ($route) => ['id' => $route->id, 'name' => $route->name, 'color' => $route->color])->values()];
+            $result = ['date' => $today, 'routes' => $all->map(fn ($route) => ['id' => $route->id, 'name' => $route->name, 'color' => $route->color])->values()];
 
             if ($routeIds === []) {
                 return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $result);
