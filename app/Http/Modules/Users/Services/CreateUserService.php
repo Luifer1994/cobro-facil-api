@@ -7,6 +7,7 @@ use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Http\Modules\Users\Resources\UserResource;
+use App\Support\AuditTrail;
 use App\Support\Result;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,7 @@ class CreateUserService extends BaseService
             // En un negocio, el celular y el correo entran al índice central para el login.
             if (tenancy()->initialized) {
                 $this->userRepository->syncRoutes($user, $data['route_ids'] ?? []);
+                AuditTrail::record(['category' => 'users', 'action' => 'user.access_changed', 'summary' => "le dio acceso a {$user->name}", 'detail' => 'Rol '.$role->name.' · rutas: '.($user->routes()->pluck('name')->sort()->implode(', ') ?: 'ninguna')], $user);
                 $this->tenantUserLoginRepository->sync(
                     (string) tenancy()->tenant->getTenantKey(),
                     $user->id,

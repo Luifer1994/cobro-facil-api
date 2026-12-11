@@ -2,6 +2,8 @@
 
 namespace App\Http\Modules\Tenants\Models;
 
+use App\Support\AuditTrail;
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -10,7 +12,7 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    use HasDatabase, HasUuids;
+    use Auditable, HasDatabase, HasUuids;
 
     protected $connection = 'central';
 
@@ -47,5 +49,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'slug' => $this->slug,
             'is_active' => (bool) $this->is_active,
         ];
+    }
+
+    /** Bitácora de la plataforma: registrar un negocio, cambiar sus datos o suspenderlo. */
+    public function auditEvent(string $event): ?array
+    {
+        if ($event === 'created') {
+            return ['category' => 'config', 'action' => 'tenant.created', 'summary' => "registró el negocio {$this->name}", 'detail' => implode(' · ', array_filter([$this->document_number, $this->email]))];
+        }
+        $changes = AuditTrail::diff($this, ['name' => 'Nombre', 'document_number' => 'Documento', 'email' => 'Correo', 'phone' => 'Teléfono', 'is_active' => 'Activo'], [
+            'is_active' => fn ($value) => AuditTrail::yesNo($value),
+        ]);
+
+        return $changes ? ['category' => 'config', 'action' => 'tenant.updated', 'summary' => "cambió el negocio {$this->name}", 'detail' => AuditTrail::describe($changes), 'changes' => $changes] : null;
     }
 }

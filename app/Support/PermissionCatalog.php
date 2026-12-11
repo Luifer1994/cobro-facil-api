@@ -36,6 +36,7 @@ class PermissionCatalog
         ['name' => 'roles-show', 'group' => 'roles', 'label' => 'Ver un rol'],
         ['name' => 'roles-create', 'group' => 'roles', 'label' => 'Crear roles'],
         ['name' => 'roles-update', 'group' => 'roles', 'label' => 'Editar roles'],
+        ['name' => 'audit-list', 'group' => 'audit', 'label' => 'Ver la bitácora'],
     ];
 
     public const TENANT = [
@@ -86,6 +87,8 @@ class PermissionCatalog
         // Liquidar a los cobradores: abrir su caja con la base, recargarla y cerrarla contando el efectivo.
         ['name' => 'cash-settle', 'group' => 'cash', 'label' => 'Liquidar y abrir cajas'],
         ['name' => 'cash-own', 'group' => 'cash', 'label' => 'Ver su propia caja (sin cerrarla)'],
+        // La bitácora: solo el dueño (Administrador) la tiene; no va en Supervisor ni Cobrador.
+        ['name' => 'audit-list', 'group' => 'audit', 'label' => 'Ver la bitácora'],
         // Mapa en vivo: dónde va cada cobrador y su rastro del día.
         ['name' => 'routes-live', 'group' => 'routes', 'label' => 'Ver el mapa en vivo'],
     ];
@@ -132,5 +135,6 @@ class PermissionCatalog
         'payments' => 'Cobros',
         'expenses' => 'Gastos',
         'cash' => 'Caja',
+        'audit' => 'Bitácora',
     ];
 }

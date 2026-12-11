@@ -3,18 +3,20 @@
 namespace App\Http\Modules\Payments\Models;
 
 use App\Http\Bases\BaseModel;
-use App\Traits\Syncable;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
 use App\Http\Modules\Users\Models\User;
+use App\Support\Money;
+use App\Traits\Auditable;
+use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Un pago de un crédito. valid · voided (anulado: se devolvió a las cuotas lo que había abonado). */
 class Payment extends BaseModel
 {
-    use Syncable;
+    use Auditable, Syncable;
 
     public const STATUS_VALID = 'valid';
 
@@ -93,5 +95,19 @@ class Payment extends BaseModel
     public function allocations(): HasMany
     {
         return $this->hasMany(PaymentAllocation::class);
+    }
+
+    /** Bitácora: cobrar y anular (con motivo). */
+    public function auditEvent(string $event): ?array
+    {
+        $who = fn () => implode(' · ', array_filter([$this->client?->name, $this->loan?->code(), $this->paymentMethod?->name]));
+        if ($event === 'created' && $this->status === self::STATUS_VALID) {
+            return ['category' => 'payments', 'action' => 'payment.created', 'summary' => 'registró un pago de '.Money::format($this->amount), 'detail' => $who(), 'route_id' => $this->collection_route_id, 'occurred_at' => $this->recorded_at];
+        }
+        if ($event === 'updated' && $this->wasChanged('status') && $this->status === self::STATUS_VOIDED) {
+            return ['category' => 'voids', 'action' => 'payment.voided', 'summary' => 'anuló un pago de '.Money::format($this->amount), 'detail' => implode(' · ', array_filter(['Motivo: '.($this->void_reason ?: 'sin motivo'), $who()])), 'route_id' => $this->collection_route_id];
+        }
+
+        return null;
     }
 }

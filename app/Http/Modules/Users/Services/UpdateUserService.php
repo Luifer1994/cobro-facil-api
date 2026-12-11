@@ -8,6 +8,7 @@ use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Http\Modules\Users\Resources\UserResource;
+use App\Support\AuditTrail;
 use App\Support\Result;
 use Illuminate\Support\Facades\DB;
 
@@ -45,12 +46,15 @@ class UpdateUserService extends BaseService
                 $payload['password'] = $data['password'];
             }
 
+            $roleBefore = $current->roles->first()?->name;
+            $routesBefore = tenancy()->initialized ? $current->routes()->pluck('name')->sort()->values()->all() : [];
             $user = $this->userRepository->update($id, $payload);
             $role = $this->roleRepository->findOrFail($data['role_id']);
             $user->syncRoles([$role]);
 
             if (tenancy()->initialized) {
                 $this->userRepository->syncRoutes($user, $data['route_ids'] ?? []);
+                $this->auditAccess($user, $roleBefore, $role->name, $routesBefore, $user->routes()->pluck('name')->sort()->values()->all());
                 $this->tenantUserLoginRepository->sync(
                     (string) tenancy()->tenant->getTenantKey(),
                     $user->id,
@@ -101,5 +105,20 @@ class UpdateUserService extends BaseService
             'can_change_interest' => (bool) ($data['can_change_interest'] ?? false),
             'require_payment_photo' => (bool) ($data['require_payment_photo'] ?? false),
         ];
+    }
+
+    /** Bitácora: el rol y las rutas que puede cobrar (no son campos del usuario). */
+    private function auditAccess($user, ?string $roleBefore, string $roleAfter, array $routesBefore, array $routesAfter): void
+    {
+        $changes = [];
+        if ($roleBefore !== $roleAfter) {
+            $changes['role'] = ['label' => 'Rol', 'from' => $roleBefore ?? '—', 'to' => $roleAfter];
+        }
+        if ($routesBefore !== $routesAfter) {
+            $changes['routes'] = ['label' => 'Rutas', 'from' => implode(', ', $routesBefore) ?: 'ninguna', 'to' => implode(', ', $routesAfter) ?: 'ninguna'];
+        }
+        if ($changes) {
+            AuditTrail::record(['category' => 'users', 'action' => 'user.access_changed', 'summary' => "cambió el acceso de {$user->name}", 'detail' => AuditTrail::describe($changes), 'changes' => $changes], $user);
+        }
     }
 }

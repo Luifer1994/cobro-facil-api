@@ -11,6 +11,7 @@ use App\Http\Modules\Payments\Models\Payment;
 use App\Http\Modules\Payments\Repositories\PaymentRepository;
 use App\Http\Modules\Settings\Models\BusinessSetting;
 use App\Observers\ClientScoreObserver;
+use App\Support\AuditTrail;
 use App\Support\BusinessDate;
 use App\Support\PaymentAllocator;
 use Carbon\CarbonImmutable;
@@ -72,14 +73,15 @@ class DemoCollectionSeeder extends Seeder
 
         $used = Client::query()->pluck('document_number')->flip()->all();
         // Sin recalcular el puntaje en cada pago: se calcula una vez al final, para todos.
-        ClientScoreObserver::paused(function () use (&$used) {
+        // Sin bitácora para los datos de prueba (miles de pagos): no son movimientos reales.
+        AuditTrail::muted(fn () => ClientScoreObserver::paused(function () use (&$used) {
             for ($i = 0; $i < $this->clients; $i++) {
                 $client = $this->client($used);
                 $case = $this->pickCase();
                 $this->counts[$case] = ($this->counts[$case] ?? 0) + 1;
                 $this->{'case'.Str::studly($case)}($client);
             }
-        });
+        }));
         app(ScoreClientService::class)->execute();
 
         return $this->counts;

@@ -6,6 +6,7 @@ use App\Http\Bases\BaseService;
 use App\Http\Modules\RolesAndPermissions\Repositories\PermissionRepository;
 use App\Http\Modules\RolesAndPermissions\Repositories\RoleRepository;
 use App\Http\Modules\RolesAndPermissions\Resources\RoleResource;
+use App\Support\AuditTrail;
 use App\Support\Result;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,6 +28,7 @@ class CreateRoleService extends BaseService
                 'guard_name' => 'api',
             ]);
             $role->syncPermissions($this->permissionRepository->getByIds($data['permission_ids']));
+            AuditTrail::record(['category' => 'users', 'action' => 'role.created', 'summary' => "creó el rol {$role->name}", 'detail' => $role->load('permissions')->permissions->count().' permisos'], $role);
             app(PermissionRegistrar::class)->forgetCachedPermissions();
             DB::commit();
 

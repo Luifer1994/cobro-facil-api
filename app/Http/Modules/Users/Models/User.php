@@ -3,6 +3,9 @@
 namespace App\Http\Modules\Users\Models;
 
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
+use App\Support\AuditTrail;
+use App\Support\Money;
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +15,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
 {
-    use HasRoles, HasUuids, Notifiable;
+    use Auditable, HasRoles, HasUuids, Notifiable;
 
     /** Solo existen en la base de un negocio: lo que necesita quien cobra. */
     public const COLLECTOR_FIELDS = ['loan_limit', 'can_change_interest', 'require_payment_photo'];
@@ -66,5 +69,27 @@ class User extends Authenticatable implements JWTSubject
         return [
             'tenant_id' => tenancy()->initialized ? tenancy()->tenant->getTenantKey() : null,
         ];
+    }
+
+    /** Bitácora: crear un usuario y cambiar sus datos, topes o activarlo. El rol y las rutas los cuenta el servicio. */
+    public function auditEvent(string $event): ?array
+    {
+        if ($event === 'created') {
+            return ['category' => 'users', 'action' => 'user.created', 'summary' => "creó el usuario {$this->name}", 'detail' => implode(' · ', array_filter([$this->phone, $this->email]))];
+        }
+        $changes = AuditTrail::diff($this, [
+            'name' => 'Nombre', 'phone' => 'Celular', 'email' => 'Correo', 'document_number' => 'Cédula', 'is_active' => 'Activo',
+            'loan_limit' => 'Presta sin aprobación hasta', 'can_change_interest' => 'Cambia el interés', 'require_payment_photo' => 'Foto al cobrar',
+        ], [
+            'is_active' => fn ($value) => AuditTrail::yesNo($value),
+            'loan_limit' => fn ($value) => $value === null ? 'sin tope' : Money::format((int) $value),
+            'can_change_interest' => fn ($value) => AuditTrail::yesNo($value),
+            'require_payment_photo' => fn ($value) => AuditTrail::yesNo($value),
+        ]);
+        if ($this->wasChanged('password')) {
+            $changes['password'] = ['label' => 'Contraseña', 'from' => '••••', 'to' => 'cambiada'];
+        }
+
+        return $changes ? ['category' => 'users', 'action' => 'user.updated', 'summary' => "cambió el usuario {$this->name}", 'detail' => AuditTrail::describe($changes), 'changes' => $changes] : null;
     }
 }

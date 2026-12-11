@@ -6,6 +6,7 @@ use App\Http\Bases\BaseService;
 use App\Http\Modules\Auth\Support\SessionNotifier;
 use App\Http\Modules\CollectionRoutes\Repositories\CollectionRouteRepository;
 use App\Http\Modules\CollectionRoutes\Resources\CollectionRouteResource;
+use App\Support\AuditTrail;
 use App\Support\Result;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +29,12 @@ class CreateCollectionRouteService extends BaseService
                 'max_portfolio' => $data['max_portfolio'] ?? null,
                 'is_active' => (bool) ($data['is_active'] ?? true),
             ]);
+            $before = $route->users()->pluck('name')->sort()->values()->all();
             $this->collectionRouteRepository->syncCollectors($route, $data['user_ids'] ?? []);
+            $after = $route->users()->pluck('name')->sort()->values()->all();
+            if ($before !== $after) {
+                AuditTrail::record(['category' => 'config', 'action' => 'route.collectors_changed', 'summary' => "cambió quién cobra la ruta {$route->name}", 'detail' => (implode(', ', $before) ?: 'nadie').' → '.(implode(', ', $after) ?: 'nadie'), 'route_id' => $route->id], $route);
+            }
             DB::commit();
             $this->sessionNotifier->tenant(SessionNotifier::ROUTES_UPDATED);
 

@@ -3,11 +3,13 @@
 namespace App\Http\Modules\Loans\Models;
 
 use App\Http\Bases\BaseModel;
-use App\Traits\Syncable;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
 use App\Http\Modules\Users\Models\User;
 use App\Support\LoanCalculator;
+use App\Support\Money;
+use App\Traits\Auditable;
+use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -18,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Loan extends BaseModel
 {
-    use Syncable;
+    use Auditable, Syncable;
 
     public const STATUS_PENDING = 'pending';
 
@@ -35,6 +37,9 @@ class Loan extends BaseModel
 
     /** Los que de verdad se entregaron: sus cargos ya se cobraron. */
     public const DELIVERED_STATUSES = [self::STATUS_ACTIVE, self::STATUS_PAID, self::STATUS_RENEWED];
+
+    /** "24 cuotas diarias" (bitácora). */
+    public const FREQUENCY_LABELS = ['diario' => 'diarias', 'semanal' => 'semanales', 'quincenal' => 'quincenales', 'mensual' => 'mensuales', 'cada' => 'cada pocos días'];
 
     public const STATUSES = [self::STATUS_PENDING, self::STATUS_ACTIVE, self::STATUS_PAID, self::STATUS_RENEWED, self::STATUS_REJECTED];
 
@@ -149,5 +154,33 @@ class Loan extends BaseModel
     public function installments(): HasMany
     {
         return $this->hasMany(LoanInstallment::class)->orderBy('number');
+    }
+
+    /** Bitácora: prestar, pedir aprobación, renovar, aprobar y rechazar. Que quede pagado lo cuenta el pago. */
+    public function auditEvent(string $event): ?array
+    {
+        $base = ['category' => 'loans', 'route_id' => $this->collection_route_id];
+        $client = $this->client?->name;
+        $terms = "{$this->installments_count} cuotas ".(self::FREQUENCY_LABELS[$this->frequency] ?? $this->frequency);
+        if ($event === 'created') {
+            $renewal = $this->renewed_from_id ? $this->renewedFrom?->code() : null;
+
+            return $base + match (true) {
+                $this->status === self::STATUS_PENDING => ['action' => 'loan.requested', 'summary' => 'pidió un crédito de '.Money::format($this->amount).' (por aprobar)', 'detail' => implode(' · ', array_filter([$client, $this->code(), $terms]))],
+                (bool) $renewal => ['action' => 'loan.renewed', 'summary' => "renovó {$renewal} con un crédito de ".Money::format($this->amount), 'detail' => implode(' · ', array_filter([$client, $this->code(), 'saldo descontado '.Money::format((int) $this->renewal_balance), 'le entregó '.Money::format((int) $this->delivered_amount)]))],
+                default => ['action' => 'loan.created', 'summary' => 'creó un crédito de '.Money::format($this->amount), 'detail' => implode(' · ', array_filter([$client, $this->code(), $terms." al {$this->interest_rate} %"]))],
+            };
+        }
+        if ($event === 'updated' && $this->wasChanged('status')) {
+            $before = $this->getOriginal('status');
+
+            return match (true) {
+                $before === self::STATUS_PENDING && $this->status === self::STATUS_ACTIVE => $base + ['action' => 'loan.approved', 'summary' => 'aprobó el crédito '.$this->code(), 'detail' => implode(' · ', array_filter([$client, Money::format($this->amount)]))],
+                $this->status === self::STATUS_REJECTED => $base + ['category' => 'voids', 'action' => 'loan.rejected', 'summary' => 'rechazó el crédito '.$this->code(), 'detail' => implode(' · ', array_filter(['Motivo: '.($this->rejection_reason ?: 'sin motivo'), $client, Money::format($this->amount)]))],
+                default => null,
+            };
+        }
+
+        return null;
     }
 }

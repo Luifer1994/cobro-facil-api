@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Sync\Requests;
 
 use App\Http\Bases\BaseFormRequest;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Lote de comandos del celular: JSON `{ commands: [...] }`, o multipart con `commands` (JSON en texto) y las fotos en
@@ -29,12 +30,14 @@ class PushSyncRequest extends BaseFormRequest
             'commands.*.entity_id' => ['nullable', 'uuid'],
             'commands.*.payload' => ['present', 'array'],
             'commands.*.recorded_at' => ['nullable', 'date'],
+            // El celular no tenía señal cuando lo hizo (la bitácora lo marca "sin señal").
+            'commands.*.offline' => ['nullable', 'boolean'],
             'commands.*.depends_on' => ['nullable', 'array'],
             'commands.*.depends_on.*' => ['uuid'],
         ];
     }
 
-    /** @return array<string, array<string, \Illuminate\Http\UploadedFile>> */
+    /** @return array<string, array<string, UploadedFile>> */
     public function commandFiles(): array
     {
         $files = $this->file('files');

@@ -28,6 +28,19 @@ class CommandHandlers
         'visit_note.create' => VisitNoteCreateHandler::class,
     ];
 
+    /** Cómo se cuentan en la bitácora ("4 pagos · 1 gasto"): [singular, plural]. */
+    public const LABELS = [
+        'payment.create' => ['pago', 'pagos'],
+        'payment.no_pay' => ['no pagó', 'no pagó'],
+        'client.create' => ['cliente nuevo', 'clientes nuevos'],
+        'client.update' => ['cliente editado', 'clientes editados'],
+        'client.locate' => ['casa marcada', 'casas marcadas'],
+        'loan.create' => ['crédito', 'créditos'],
+        'loan.renew' => ['renovación', 'renovaciones'],
+        'expense.create' => ['gasto', 'gastos'],
+        'visit_note.create' => ['nota rápida', 'notas rápidas'],
+    ];
+
     public static function for(string $type): ?CommandHandler
     {
         $class = self::TYPES[$type] ?? null;

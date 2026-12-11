@@ -4,6 +4,8 @@ namespace App\Http\Modules\PaymentMethods\Models;
 
 use App\Http\Bases\BaseModel;
 use App\Http\Modules\Users\Models\User;
+use App\Support\AuditTrail;
+use App\Traits\Auditable;
 use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class PaymentMethod extends BaseModel
 {
-    use Syncable;
+    use Auditable, Syncable;
 
     public const CASH_NAME = 'Efectivo';
 
@@ -69,5 +71,21 @@ class PaymentMethod extends BaseModel
     public function isHeldBy(string $userId): bool
     {
         return $this->is_system || (string) $this->owner_id === $userId;
+    }
+
+    /** Bitácora: agregar, cambiar o apagar un medio de pago (o la cuenta de una persona). */
+    public function auditEvent(string $event): ?array
+    {
+        $kind = $this->owner_id ? 'la cuenta' : 'el medio de pago';
+        if ($event === 'created') {
+            return ['category' => 'config', 'action' => 'payment_method.created', 'summary' => "agregó {$kind} {$this->name}", 'detail' => implode(' · ', array_filter([$this->account_number, $this->account_holder]))];
+        }
+        $changes = AuditTrail::diff($this, ['name' => 'Nombre', 'account_number' => 'Número', 'account_holder' => 'A nombre de', 'require_proof' => 'Pide captura', 'is_active' => 'Activo', 'qr_url' => 'QR'], [
+            'require_proof' => fn ($value) => AuditTrail::yesNo($value),
+            'is_active' => fn ($value) => AuditTrail::yesNo($value),
+            'qr_url' => fn ($value) => $value ? 'cargado' : 'sin QR',
+        ]);
+
+        return $changes ? ['category' => 'config', 'action' => 'payment_method.updated', 'summary' => "cambió {$kind} {$this->name}", 'detail' => AuditTrail::describe($changes), 'changes' => $changes] : null;
     }
 }
