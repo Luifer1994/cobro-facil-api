@@ -14,6 +14,11 @@ class GetAllPaymentRequest extends BasePaginateRequest
         return [
             ...parent::rules(),
             'date' => ['nullable', 'date_format:Y-m-d'],
+            // Un rango (el detalle de una ruta, reportes); si llega, manda sobre `date`.
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            // Todo el historial de la ruta (sin fecha).
+            'all' => ['nullable', 'boolean'],
             'payment_method_id' => ['nullable', 'uuid'],
             'status' => ['nullable', Rule::in(self::STATUSES)],
         ];

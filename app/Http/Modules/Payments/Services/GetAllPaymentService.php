@@ -8,15 +8,21 @@ use App\Http\Modules\Payments\Resources\PaymentResource;
 use App\Support\BusinessDate;
 use App\Support\Result;
 
-/** Pagos de la ruta activa en un día (hoy si no llega fecha). */
+/** Pagos de la ruta activa en un día (hoy si no llega fecha), en un rango o todos. */
 class GetAllPaymentService extends BaseService
 {
+    /** Antes de esto no hay cobros: es el inicio de "todo". */
+    private const FIRST_DAY = '2000-01-01';
+
     public function __construct(private PaymentRepository $paymentRepository) {}
 
     public function execute(array $data): Result
     {
         try {
-            [$from, $to] = BusinessDate::range($data['date'] ?? BusinessDate::today());
+            // Un día (`date`, por defecto hoy), un rango (`from`/`to`) o todo (`all`).
+            $start = ! empty($data['all']) ? self::FIRST_DAY : ($data['from'] ?? $data['date'] ?? BusinessDate::today());
+            [$from] = BusinessDate::range($start);
+            [, $to] = BusinessDate::range(! empty($data['all']) ? BusinessDate::today() : ($data['to'] ?? $data['from'] ?? $data['date'] ?? BusinessDate::today()));
             $payments = $this->paymentRepository->getAll(
                 app('active_route_id'),
                 $from,

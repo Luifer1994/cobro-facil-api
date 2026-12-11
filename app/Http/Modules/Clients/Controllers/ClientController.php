@@ -11,6 +11,7 @@ use App\Http\Modules\Clients\Services\CreateClientService;
 use App\Http\Modules\Clients\Services\GetAllClientService;
 use App\Http\Modules\Clients\Services\GetByDocumentClientService;
 use App\Http\Modules\Clients\Services\GetByIdClientService;
+use App\Http\Modules\Clients\Services\GetPayHistoryClientService;
 use App\Http\Modules\Clients\Services\SaveLocationClientService;
 use App\Http\Modules\Clients\Services\UpdateClientService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ class ClientController extends BaseController
         protected CreateClientService $createClientService,
         protected UpdateClientService $updateClientService,
         protected SaveLocationClientService $saveLocationClientService,
+        protected GetPayHistoryClientService $getPayHistoryClientService,
     ) {}
 
     public function getAll(GetAllClientRequest $request): JsonResponse
@@ -34,6 +36,12 @@ class ClientController extends BaseController
     public function show(string $id): JsonResponse
     {
         return $this->response($this->getByIdClientService->execute($id));
+    }
+
+    /** Cómo paga: puntaje, % a tiempo, atrasos y el calendario de las últimas semanas. */
+    public function payHistory(string $id): JsonResponse
+    {
+        return $this->response($this->getPayHistoryClientService->execute($id));
     }
 
     public function findByDocument(string $document): JsonResponse
