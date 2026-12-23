@@ -1,0 +1,115 @@
+# Publica las imágenes del API (php-fpm y nginx) en GHCR y, si ENABLE_VPS_DEPLOY = true, las arranca en el VPS.
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   VPS_HOST, VPS_USER, VPS_SSH_KEY   acceso SSH al VPS
+#   GHCR_TOKEN                        opcional: PAT con read:packages, por si la sesión del VPS en ghcr.io vence
+# Variable: ENABLE_VPS_DEPLOY = true
+
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-api
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, intl, zip, bcmath, gd, pcntl, sockets
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Pruebas
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nombre de las imágenes
+        id: images
+        run: |
+          repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')
+          echo "api=ghcr.io/${repo}" >> "$GITHUB_OUTPUT"
+          echo "nginx=ghcr.io/${repo}/nginx" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: API (php-fpm)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: production
+          push: true
+          tags: |
+            ${{ steps.images.outputs.api }}:${{ github.sha }}
+            ${{ steps.images.outputs.api }}:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: API (nginx)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: nginx
+          push: true
+          tags: |
+            ${{ steps.images.outputs.nginx }}:${{ github.sha }}
+            ${{ steps.images.outputs.nginx }}:latest
+          cache-from: type=gha,scope=api-nginx
+          cache-to: type=gha,mode=max,scope=api-nginx
+
+      - name: Arrancar en el VPS
+        if: ${{ vars.ENABLE_VPS_DEPLOY == 'true' }}
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            # Un despliegue a la vez (API, app y landing pueden publicar juntos).
+            exec 9>/var/lock/cobrofacil-deploy.lock
+            flock -w 600 9
+            cd /var/www/cobrofacil
+            if [ -n "${{ secrets.GHCR_TOKEN }}" ]; then
+              echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            fi
+            compose="docker compose -f docker-compose.prod.yml"
+            $compose pull api api-nginx worker scheduler reverb
+            $compose up -d --remove-orphans --no-deps api api-nginx worker scheduler reverb
+            # La base central, cada negocio, sus permisos y roles, y el usuario root (si hay ROOT_EMAIL).
+            $compose exec -T api php artisan migrate --force
+            $compose exec -T api php artisan tenants:migrate --force
+            $compose exec -T api php artisan tenants:refresh
+            $compose exec -T api php artisan root:sync
+            $compose exec -T api php artisan optimize:clear
+            $compose exec -T api php artisan optimize
+            # Los procesos largos leen el código nuevo.
+            $compose restart worker scheduler reverb
+            docker image prune -f
