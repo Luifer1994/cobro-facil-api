@@ -112,4 +112,11 @@ jobs:
             $compose exec -T api php artisan optimize
             # Los procesos largos leen el código nuevo.
             $compose restart worker scheduler reverb
+            # Verifica que el API quedó respondiendo (/up de Laravel); si no, el despliegue falla y se ve en Actions.
+            port=$(grep '^API_PORT=' .env | cut -d= -f2); port=${port:-8086}
+            for i in $(seq 1 20); do
+              if curl -fsS -o /dev/null "http://127.0.0.1:$port/up"; then echo "API respondiendo"; break; fi
+              if [ "$i" = 20 ]; then echo "El API no responde en /up"; docker compose -f docker-compose.prod.yml logs --tail=40 api api-nginx; exit 1; fi
+              sleep 3
+            done
             docker image prune -f
