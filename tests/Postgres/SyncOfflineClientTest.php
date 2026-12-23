@@ -3,17 +3,28 @@
 namespace Tests\Postgres;
 
 use App\Http\Modules\Clients\Models\Client;
+use App\Http\Modules\Holidays\Models\Holiday;
+use App\Http\Modules\Holidays\Repositories\HolidayRepository;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Settings\Models\BusinessSetting;
 use App\Http\Modules\Sync\Models\SyncCommand;
 use App\Http\Modules\Sync\Services\PullChangesService;
 use App\Http\Modules\Sync\Services\PushCommandsService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 
 /** Un cliente registrado sin señal que ya existía, y qué clientes bajan al celular según los permisos. */
 class SyncOfflineClientTest extends PostgresTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Los festivos salen de la base central, que aquí no se prueba.
+        $this->mock(HolidayRepository::class)->shouldReceive('getByYear')
+            ->andReturnUsing(fn (int $year) => new Collection([(new Holiday)->forceFill(['date' => "$year-01-01", 'year' => $year, 'name' => 'Año Nuevo'])]));
+    }
+
     private function allow(string ...$names): void
     {
         foreach ($names as $name) {
