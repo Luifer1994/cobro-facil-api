@@ -4,14 +4,19 @@ namespace App\Http\Modules\Sync\Handlers;
 
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Clients\Requests\CreateClientRequest;
+use App\Http\Modules\Clients\Resources\ClientResource;
 use App\Http\Modules\Clients\Services\CreateClientService;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
+use App\Http\Modules\Sync\Support\ClientAliases;
 use App\Support\Result;
 
-/** client.create → CreateClientService, con las fotos. */
+/**
+ * client.create → CreateClientService, con las fotos. Si esa cédula ya es de la misma persona, no se rechaza (dejaría
+ * trabado el crédito que se le hizo sin señal): queda con la ficha que ya existía, sin cambiarle nada.
+ */
 class ClientCreateHandler extends CommandHandler
 {
-    public function __construct(private CreateClientService $service) {}
+    public function __construct(private CreateClientService $service, private ClientAliases $aliases) {}
 
     public function permission(): string
     {
@@ -34,6 +39,19 @@ class ClientCreateHandler extends CommandHandler
         return $command['entity_id'];
     }
 
+    public function settled(array $command): ?Result
+    {
+        $owner = $this->aliases->owner($command);
+        if (! $owner) {
+            return null;
+        }
+        if (! $this->aliases->samePerson($owner, $command['payload'] ?? [])) {
+            return Result::failure(error: "Esa cédula ya es de {$owner->name}. Si es la misma persona, corrige el nombre en su ficha y reintenta; si no, revisa la cédula.", code: 409);
+        }
+
+        return Result::success(message: "{$owner->name} ya estaba registrado con esa cédula: quedó con su ficha.", data: (new ClientResource($owner))->resolve());
+    }
+
     public function run(array $data, array $command): Result
     {
         return $this->service->execute($data);
@@ -41,6 +59,6 @@ class ClientCreateHandler extends CommandHandler
 
     public function changes(array $command, SyncChangeRepository $changes): array
     {
-        return ['clients' => $changes->clientsByIds([$command['entity_id']])];
+        return ['clients' => $changes->clientsByIds([$this->aliases->resolve($command['entity_id'])])];
     }
 }

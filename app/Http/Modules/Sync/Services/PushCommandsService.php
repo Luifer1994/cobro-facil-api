@@ -48,6 +48,7 @@ class PushCommandsService extends BaseService
             $offline = [];
 
             foreach ($commands as $command) {
+                $command = CommandHandlers::for($command['type'])?->prepare($command) ?? $command;
                 $wasOffline = $this->madeOffline($command);
                 $result = AuditTrail::via($wasOffline ? 'sync' : 'app', fn () => $this->apply($command, $files[$command['id']] ?? [], $retrying));
                 if ($result['status'] === SyncCommand::STATUS_RETRY) {
@@ -85,6 +86,14 @@ class PushCommandsService extends BaseService
         }
         if (! auth()->user()->hasAnyPermission(explode('|', $handler->permission()))) {
             return $this->remember($command, SyncCommand::STATUS_REJECTED, 403, 'No tienes permiso para esto.');
+        }
+
+        $settled = $handler->settled($command);
+        if ($settled) {
+            // `notice`: el celular se lo cuenta al cobrador (quedó distinto a como lo guardó).
+            return $settled->isSuccess()
+                ? [...$this->remember($command, SyncCommand::STATUS_APPLIED, $settled->getCode(), $settled->getMessage(), $settled->getData()), 'notice' => $settled->getMessage()]
+                : $this->remember($command, SyncCommand::STATUS_REJECTED, $settled->getCode(), $settled->getError());
         }
 
         $input = [...($command['payload'] ?? []), 'id' => $command['entity_id']];

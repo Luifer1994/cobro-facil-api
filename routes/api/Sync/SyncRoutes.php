@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Modules\Sync\Controllers\SyncController;
+use App\Http\Modules\Sync\Support\SyncScope;
 use Illuminate\Support\Facades\Route;
 
-// Trabajo sin conexión del cobrador, en la ruta activa (X-Route-ID). Cualquiera que trabaje en la calle puede sincronizar;
-// cada comando del push revisa además su propio permiso (cobrar, prestar, registrar clientes o gastos).
-$fieldWork = 'permission:payments-create|loans-create|clients-create|expenses-create|loans-list';
+// Trabajo sin conexión del cobrador, en la ruta activa (X-Route-ID). Sincroniza quien tenga alguna pantalla que
+// funciona sin señal: el pull baja solo lo que puede ver (SyncScope) y cada comando del push revisa su propio permiso.
+$fieldWork = 'permission:'.implode('|', SyncScope::PERMISSIONS);
 
 Route::prefix('sync')->middleware(['auth:api', 'route.active'])->controller(SyncController::class)->group(function () use ($fieldWork) {
     Route::get('ping', 'ping')->middleware($fieldWork);

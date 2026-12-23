@@ -182,10 +182,10 @@ Toda ruta fuera de `auth/` lleva `auth:api` y `permission:{permiso}`. El string 
 Contrato con la app: `cobro-facil-app/docs/PLAN_SIN_CONEXION.md`.
 
 - **`Syncable`** (`app/Traits`): cada insert o update toma `sync_version` de la secuencia global `sync_version_seq`; un borrado deja rastro en `sync_deletions`. Lo que cambia por dentro de un crédito (cuotas, pagos) sube su versión con `touchSync()`.
-- **`sync/pull`** (`PullChangesService`): cambios de la ruta activa con versión mayor al cursor, por tabla y en orden, hasta `limit`; cursor seguro (si una tabla se llena, el cursor es la menor de las últimas versiones llenas) y ventana de asentamiento de 2 s. Serializa con `SyncSerializer` (los Resources de siempre + ids crudos + `sync_version`).
-- **`sync/push`** (`PushCommandsService`): cada comando pasa por su handler (`Sync/Handlers`, uno por tipo) que valida con las reglas del FormRequest del endpoint (`CommandValidator`) y llama al service de siempre. Idempotente por id (`sync_commands`); `retry` no se guarda. La hora real llega en `recorded_at` y la decide `DeviceTime` (5 min al futuro, 7 días atrás).
+- **`sync/pull`** (`PullChangesService`): cambios de la ruta activa con versión mayor al cursor, por tabla y en orden, hasta `limit`; cursor seguro (si una tabla se llena, el cursor es la menor de las últimas versiones llenas) y ventana de asentamiento de 2 s. Baja solo lo que permiten los permisos (`SyncScope`). Serializa con `SyncSerializer` (los Resources de siempre + ids crudos + `sync_version`).
+- **`sync/push`** (`PushCommandsService`): cada comando pasa por su handler (`Sync/Handlers`, uno por tipo) que valida con las reglas del FormRequest del endpoint (`CommandValidator`) y llama al service de siempre. Idempotente por id (`sync_commands`); `retry` no se guarda. Un cliente registrado sin señal que ya existía se une a su ficha (`ClientAliases`). La hora real llega en `recorded_at` y la decide `DeviceTime` (5 min al futuro, 7 días atrás).
 - **`sync/positions`**, `sync/live`, `sync/trail`: el rastro GPS; la última posición sale por Reverb en `tenant.{id}.live` (`position.updated`, permiso routes-live).
-- Un tipo nuevo de comando: handler en `Sync/Handlers`, registrarlo en `CommandHandlers::TYPES` y el mismo nombre en `src/sync/outbox/commandTypes.js` de la app.
+- Un tipo nuevo de comando: handler en `Sync/Handlers`, registrarlo en `CommandHandlers::TYPES` y el mismo nombre en el manifiesto del módulo en la app (`src/modules/<m>/offline`).
 
 ### Gastos
 

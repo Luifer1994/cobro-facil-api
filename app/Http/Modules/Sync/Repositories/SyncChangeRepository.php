@@ -75,6 +75,12 @@ class SyncChangeRepository extends BaseRepository
         return $this->changed($query, $cursor, $limit, $settled);
     }
 
+    /** Todos los del negocio: para quien tiene el módulo de clientes (los encuentra y les presta también sin señal). */
+    public function allClients(int $cursor, int $limit, string $settled): Collection
+    {
+        return $this->changed(Client::query(), $cursor, $limit, $settled);
+    }
+
     public function payments(string $routeId, int $cursor, int $limit, string $settled, string $since): Collection
     {
         return $this->changed(

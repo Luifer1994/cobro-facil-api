@@ -31,6 +31,21 @@ abstract class CommandHandler
         return null;
     }
 
+    /**
+     * Ajusta el comando antes de aplicarlo: p. ej. un crédito prestado sin señal a un cliente que ya existía apunta al de
+     * verdad (ver ClientAliases).
+     */
+    public function prepare(array $command): array
+    {
+        return $command;
+    }
+
+    /** Si ya está resuelto sin aplicar nada (p. ej. el cliente ya existía), la respuesta; null para seguir normal. */
+    public function settled(array $command): ?Result
+    {
+        return null;
+    }
+
     /** $data ya validado, con `id` = entity_id y `recorded_at` del celular. */
     abstract public function run(array $data, array $command): Result;
 

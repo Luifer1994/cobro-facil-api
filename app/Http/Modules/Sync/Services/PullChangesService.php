@@ -8,6 +8,7 @@ use App\Http\Modules\CashSessions\Support\CashAccount;
 use App\Http\Modules\Holidays\Repositories\HolidayRepository;
 use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
+use App\Http\Modules\Sync\Support\SyncScope;
 use App\Http\Modules\Sync\Support\SyncSerializer;
 use App\Support\Result;
 use Illuminate\Support\Collection;
@@ -19,6 +20,8 @@ use Illuminate\Support\Collection;
  * de las últimas versiones de las tablas llenas y se quitan las filas más nuevas (bajan en la siguiente página): así no
  * se salta nada. Solo bajan filas asentadas (hace más de SETTLE_SECONDS) para no adelantar el cursor sobre una
  * transacción que todavía no termina.
+ *
+ * `scope`: lo que baja según sus permisos (SyncScope); si cambia, el celular baja la copia de nuevo.
  *
  * `my_box`: la caja abierta de quien sincroniza con su cuenta calculada en el servidor (todas sus rutas, por cuenta) en
  * ese momento. El celular solo guarda una ruta a la vez: con esto su caja cuadra aunque haya cobrado en otra ruta u
@@ -44,6 +47,7 @@ class PullChangesService extends BaseService
         try {
             $routeId = app('active_route_id');
             $userId = (string) auth()->id();
+            $scope = SyncScope::for(auth()->user());
             $cursor = (int) ($data['cursor'] ?? 0);
             $limit = min((int) ($data['limit'] ?? 500), self::MAX_LIMIT);
             $settled = now()->subSeconds(self::SETTLE_SECONDS)->toDateTimeString();
@@ -58,11 +62,15 @@ class PullChangesService extends BaseService
             }
 
             $tables = [
-                'loans' => $this->changes->loans($routeId, $cursor, $limit, $settled),
-                'clients' => $this->changes->clients($routeId, $userId, $cursor, $limit, $settled),
-                'payments' => $this->changes->payments($routeId, $cursor, $limit, $settled, $since),
-                'visits' => $this->changes->visits($routeId, $cursor, $limit, $settled, $since),
-                'expenses' => $this->changes->expenses($routeId, $cursor, $limit, $settled, $since),
+                'loans' => $scope->route ? $this->changes->loans($routeId, $cursor, $limit, $settled) : collect(),
+                'clients' => match (true) {
+                    $scope->allClients => $this->changes->allClients($cursor, $limit, $settled),
+                    $scope->route => $this->changes->clients($routeId, $userId, $cursor, $limit, $settled),
+                    default => collect(),
+                },
+                'payments' => $scope->payments ? $this->changes->payments($routeId, $cursor, $limit, $settled, $since) : collect(),
+                'visits' => $scope->route ? $this->changes->visits($routeId, $cursor, $limit, $settled, $since) : collect(),
+                'expenses' => $scope->expenses ? $this->changes->expenses($routeId, $cursor, $limit, $settled, $since) : collect(),
                 'expense_categories' => $this->changes->expenseCategories($cursor, $limit, $settled),
                 'payment_methods' => $this->changes->paymentMethods($cursor, $limit, $settled),
                 'settings' => $this->changes->settings($cursor, $limit, $settled),
@@ -90,6 +98,7 @@ class PullChangesService extends BaseService
                 'cursor' => $next,
                 'has_more' => $hasMore,
                 'reset' => $reset,
+                'scope' => $scope->key(),
                 'server_time' => now()->toIso8601String(),
                 'route_id' => $routeId,
                 'changes' => [

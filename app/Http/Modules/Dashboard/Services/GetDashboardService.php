@@ -14,7 +14,8 @@ use Carbon\CarbonImmutable;
  * El panel del negocio ("Así va el día", docs/design-system: panel) sobre las rutas que ve el usuario (todas con
  * routes-all-access, si no las suyas). Cada bloque sale solo si tiene el permiso de lo que muestra, nunca por rol:
  * cobros (payments-list), cartera y préstamos (loans-list), gastos (expenses-list), cobradores en vivo (routes-live),
- * créditos por aprobar (loans-approve). `route_id` lo limita a una ruta.
+ * créditos por aprobar (loans-approve). Las cifras (cobros, cartera y utilidad) piden además dashboard-business: quien solo
+ * tiene el mapa en vivo ve los cobradores. `route_id` lo limita a una ruta.
  *
  * `from`/`to` (días del negocio) cambian el periodo: cobrado, prestado, gastos, la gráfica, las rutas, los cobradores y
  * los cobros lejos de la casa salen de ese periodo, y la utilidad se compara con el periodo anterior del mismo largo.
@@ -61,18 +62,19 @@ class GetDashboardService extends BaseService
             [$from] = BusinessDate::range($start);
             [, $to] = BusinessDate::range($end);
             $can = fn (string $permission) => $user->can($permission);
+            $figures = $can('dashboard-business');
             $result = ['date' => $today, 'period' => ['from' => $start, 'to' => $end, 'today' => $isToday, 'all' => $everything, 'days' => CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) + 1], 'routes' => $all->map(fn ($route) => ['id' => $route->id, 'name' => $route->name, 'color' => $route->color])->values()];
 
             if ($routeIds === []) {
                 return Result::success(message: self::MESSAGE_GET_SUCCESS, data: $result);
             }
 
-            if ($can('payments-list')) {
+            if ($figures && $can('payments-list')) {
                 $result['today'] = $isToday ? $this->today($routeIds, $today, $dayFrom, $dayTo, $can) : $this->period($routeIds, $from, $to, $can);
                 $result['daily'] = $isToday ? $this->daily($routeIds, $today) : $this->series($routeIds, $start, $end, $everything);
                 $result['by_route'] = $this->byRoute($routes, $routeIds, $today, $from, $to, $isToday);
             }
-            if ($can('loans-list')) {
+            if ($figures && $can('loans-list')) {
                 $result['portfolio'] = $this->dashboardRepository->portfolio($routeIds, $today, $settings->overdue_after);
                 $result['month'] = $isToday ? $this->month($routeIds, $today, $can('expenses-list')) : $this->periodProfit($routeIds, $start, $end, $can('expenses-list'), $everything);
             }

@@ -19,6 +19,17 @@ class SyncCommandRepository extends BaseRepository
         return $this->command->newQuery()->where('id', $id)->first();
     }
 
+    /** El cliente en que quedó uno registrado sin señal que ya existía con esa cédula; null si no se unió a otro. */
+    public function mergedClientId(string $clientId): ?string
+    {
+        $stored = $this->command->newQuery()
+            ->where('type', 'client.create')->where('entity_id', $clientId)->where('status', SyncCommand::STATUS_APPLIED)
+            ->first();
+        $realId = $stored?->response['data']['id'] ?? null;
+
+        return $realId === $clientId ? null : $realId;
+    }
+
     /** Guarda el resultado. Lo que ya se aplicó no baja a rechazado: el mismo comando pudo llegar dos veces a la vez. */
     public function remember(array $attributes): SyncCommand
     {
