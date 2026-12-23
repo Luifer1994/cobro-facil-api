@@ -20,8 +20,8 @@ use Illuminate\Http\UploadedFile;
 /**
  * Aplica en orden los comandos que subió el celular. Cada uno pasa por el service de siempre (vía su handler).
  *
- * Respuesta por comando: applied · duplicate (ya había llegado: no se repite) · rejected (el servidor no lo acepta:
- * validación, 404, 409, 422 o sin permiso; va a "Para revisar") · retry (error inesperado: no se guarda y el celular lo
+ * Respuesta por comando: applied · duplicate (ya se había aplicado: no se repite) · rejected (el servidor no lo acepta:
+ * validación, 404, 409, 422 o sin permiso; va a "Para revisar" y "Reintentar" lo vuelve a evaluar) · retry (error inesperado: no se guarda y el celular lo
  * reintenta). Si uno queda en retry, los que dependen de él también. `changes` lleva la versión del servidor de lo que
  * tocó, con la misma forma del pull.
  */
@@ -71,9 +71,8 @@ class PushCommandsService extends BaseService
         $base = ['id' => $command['id']];
 
         $stored = $this->commandRepository->getById($command['id']);
-        if ($stored) {
-            return [...$base, 'status' => $stored->status === SyncCommand::STATUS_REJECTED ? SyncCommand::STATUS_REJECTED : SyncCommand::STATUS_DUPLICATE,
-                'code' => $stored->code, 'message' => $stored->response['message'] ?? null, 'data' => $stored->response['data'] ?? null];
+        if ($stored?->status === SyncCommand::STATUS_APPLIED) {
+            return $this->duplicate($stored);
         }
 
         if (array_intersect($command['depends_on'] ?? [], $retrying)) {
@@ -150,9 +149,16 @@ class PushCommandsService extends BaseService
         ]));
     }
 
+    /** Ya se había aplicado: responde lo mismo de esa vez. */
+    private function duplicate(SyncCommand $stored): array
+    {
+        return ['id' => $stored->id, 'status' => SyncCommand::STATUS_DUPLICATE, 'code' => $stored->code,
+            'message' => $stored->response['message'] ?? null, 'data' => $stored->response['data'] ?? null];
+    }
+
     private function remember(array $command, string $status, ?int $code, ?string $message, mixed $data = null): array
     {
-        $this->commandRepository->remember([
+        $stored = $this->commandRepository->remember([
             'id' => $command['id'],
             'user_id' => auth()->id(),
             'type' => $command['type'],
@@ -162,6 +168,9 @@ class PushCommandsService extends BaseService
             'response' => ['message' => $message, 'data' => is_array($data) ? $data : null],
             'received_at' => now(),
         ]);
+        if ($stored->status !== $status) {
+            return $this->duplicate($stored);
+        }
 
         return ['id' => $command['id'], 'status' => $status, 'code' => $code, 'message' => $message, 'data' => $data];
     }

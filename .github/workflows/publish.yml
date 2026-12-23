@@ -23,6 +23,16 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      # Base desechable para tests/Postgres (bloqueos y secuencias que SQLite no tiene).
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: tests
+          POSTGRES_PASSWORD: tests
+          POSTGRES_DB: cobro_facil_api_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U tests" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -32,6 +42,11 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
       - name: Pruebas
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USERNAME: tests
+          DB_PASSWORD: tests
+          PG_TEST_DATABASE: cobro_facil_api_test
         run: |
           cp .env.example .env
           php artisan key:generate

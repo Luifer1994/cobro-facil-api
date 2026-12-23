@@ -8,8 +8,8 @@ use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Notifications\LoanPendingApprovalNotification;
 use App\Http\Modules\Loans\Repositories\LoanRepository;
 use App\Http\Modules\Push\Support\Push;
-use App\Support\Money;
 use App\Support\DeviceTime;
+use App\Support\Money;
 use App\Support\Result;
 
 /**
@@ -75,6 +75,8 @@ class RenewLoanService extends BaseService
                 data: ['id' => $loan->id, 'code' => $loan->code(), 'status' => $loan->status],
                 code: 201,
             );
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 409);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos renovar el crédito.', message: $th->getMessage());
         }

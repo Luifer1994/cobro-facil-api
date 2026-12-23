@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
 use App\Support\Result;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 
 class BaseController extends Controller
 {
@@ -23,10 +24,26 @@ class BaseController extends Controller
         }
 
         return Response::apiJson(
-            message: $result->getMessage() ?? $result->getError(),
+            message: $this->failureMessage($result),
             data: $result->getData(),
             statusCode: $code ?? JsonResponse::HTTP_BAD_REQUEST
         );
+    }
+
+    /**
+     * En un error inesperado (400 o 5xx) `message` es el detalle técnico: queda en el registro del servidor y, fuera de
+     * desarrollo, la persona ve el `error` que escribió el service.
+     */
+    private function failureMessage(Result $result): ?string
+    {
+        $code = $result->getCode() ?? JsonResponse::HTTP_BAD_REQUEST;
+        $unexpected = $result->getMessage() !== null && ($code === JsonResponse::HTTP_BAD_REQUEST || $code >= 500);
+        if (! $unexpected) {
+            return $result->getMessage() ?? $result->getError();
+        }
+        Log::error("{$result->getError()} {$result->getMessage()}", ['method' => request()->method(), 'path' => request()->path(), 'user_id' => auth()->id()]);
+
+        return config('app.debug') ? $result->getMessage() : $result->getError();
     }
 
     /**

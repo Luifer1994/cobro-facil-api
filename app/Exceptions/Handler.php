@@ -38,10 +38,6 @@ class Handler extends ExceptionHandler
                 )->withHeaders($e->getHeaders());
             }
 
-            if ($e instanceof BusinessRuleException) {
-                return Response::apiJson(message: $e->getMessage(), statusCode: 422);
-            }
-
             return $this->toEnvelope($request, $e);
         });
     }

@@ -94,9 +94,31 @@ class CashSessionRepository extends BaseRepository
             ->get(['users.id as user_id', 'users.name', 'collection_routes.id as route_id', 'collection_routes.name as route', 'collection_routes.color']);
     }
 
-    public function create(array $data): CashSession
+    /** Abre la caja con la base de cada cuenta, todo o nada. */
+    public function open(array $data, array $accounts): CashSession
     {
-        return $this->session->newQuery()->create($data);
+        return DB::transaction(function () use ($data, $accounts) {
+            $session = $this->session->newQuery()->create($data);
+            $this->saveAccounts($session, $accounts);
+            $session->touchSync();
+
+            return $session;
+        });
+    }
+
+    /**
+     * Corre `work` con la caja bloqueada y todavía abierta: liquidar y recargar se esperan entre sí, así ninguna recarga
+     * queda por fuera de la cuenta ni se liquida dos veces. Si ya se cerró, falla con DomainException.
+     */
+    public function whileOpen(CashSession $session, callable $work): mixed
+    {
+        return DB::transaction(function () use ($session, $work) {
+            if ($this->session->newQuery()->where('id', $session->id)->lockForUpdate()->value('status') !== CashSession::STATUS_OPEN) {
+                throw new \DomainException('Esa caja ya está cerrada.');
+            }
+
+            return $work();
+        });
     }
 
     public function addTopUp(CashSession $session, array $data): CashSessionTopUp
@@ -156,14 +178,13 @@ class CashSessionRepository extends BaseRepository
             ->where('payments.status', Payment::STATUS_VALID)->whereBetween('payments.recorded_at', [$from, $to]))
             ->get([...$methodColumns, DB::raw('sum(payments.amount) as amount'), DB::raw('count(*) as count')]);
 
-        $delivered = [Loan::STATUS_ACTIVE, Loan::STATUS_RENEWED, Loan::STATUS_PAID];
         $lent = $byMethod(DB::table('loan_disbursements')
             ->join('loans', 'loans.id', '=', 'loan_disbursements.loan_id')
             ->join('payment_methods', 'payment_methods.id', '=', 'loan_disbursements.payment_method_id')
-            ->where('loans.created_by', $userId)->whereIn('loans.status', $delivered)
-            ->whereBetween('loans.created_at', [$from, $to]))
+            ->where('loans.created_by', $userId)->whereIn('loans.status', Loan::DELIVERED_STATUSES)
+            ->whereBetween(DB::raw(Loan::DELIVERED_AT), [$from, $to]))
             ->get([...$methodColumns, DB::raw('sum(loan_disbursements.amount) as amount')]);
-        $loans = DB::table('loans')->where('created_by', $userId)->whereIn('status', $delivered)->whereBetween('created_at', [$from, $to])->count();
+        $loans = DB::table('loans')->where('created_by', $userId)->whereIn('status', Loan::DELIVERED_STATUSES)->whereBetween(DB::raw(Loan::DELIVERED_AT), [$from, $to])->count();
 
         $spent = $byMethod(DB::table('expense_payments')
             ->join('expenses', 'expenses.id', '=', 'expense_payments.expense_id')

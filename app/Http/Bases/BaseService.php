@@ -2,9 +2,7 @@
 
 namespace App\Http\Bases;
 
-use App\Exceptions\BusinessRuleException;
 use App\Traits\CloudflareR2;
-use Illuminate\Support\Str;
 
 class BaseService
 {
@@ -33,14 +31,4 @@ class BaseService
     const MESSAGE_NOT_FOUND = 'Registro no encontrado';
 
     const MESSAGE_NOT_FOUND_FAILURE = 'No se encontró el registro';
-
-    public function throwBusinessRuleException(string $message): void
-    {
-        throw new BusinessRuleException($message);
-    }
-
-    public function generateUUID(): string
-    {
-        return Str::uuid()->toString();
-    }
 }

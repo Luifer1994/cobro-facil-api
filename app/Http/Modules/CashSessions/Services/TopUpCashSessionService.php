@@ -42,21 +42,25 @@ class TopUpCashSessionService extends BaseService
                 return Result::failure(error: 'La recarga solo puede ir en efectivo o a una cuenta personal de '.$session->collector->name.'.', code: 422);
             }
             $note = isset($data['note']) ? trim($data['note']) ?: null : null;
-            foreach ($parts as $part) {
-                $this->cashSessionRepository->addTopUp($session, [
-                    'amount' => $part['amount'],
-                    // El efectivo se guarda sin medio (como las recargas de antes).
-                    'payment_method_id' => $part['payment_method_id'] === $cashId ? null : $part['payment_method_id'],
-                    'note' => $note,
-                    'created_by' => auth()->id(),
-                ]);
-            }
-            $this->cashSessionRepository->saveAccounts($session, $parts->map(fn ($row) => ['payment_method_id' => $row['payment_method_id']])->all());
+            $this->cashSessionRepository->whileOpen($session, function () use ($session, $parts, $cashId, $note) {
+                foreach ($parts as $part) {
+                    $this->cashSessionRepository->addTopUp($session, [
+                        'amount' => $part['amount'],
+                        // El efectivo se guarda sin medio (como las recargas de antes).
+                        'payment_method_id' => $part['payment_method_id'] === $cashId ? null : $part['payment_method_id'],
+                        'note' => $note,
+                        'created_by' => auth()->id(),
+                    ]);
+                }
+                $this->cashSessionRepository->saveAccounts($session, $parts->map(fn ($row) => ['payment_method_id' => $row['payment_method_id']])->all());
+                // La recarga cambia lo que el cobrador ve de su caja: que baje en su próxima sincronización.
+                $session->touchSync();
+            });
             $total = (int) $parts->sum('amount');
-            // La recarga cambia lo que el cobrador ve de su caja: que baje en su próxima sincronización.
-            $session->touchSync();
 
             return Result::success(message: 'Base recargada con '.Money::format($total).': '.$session->collector->name.' ya la ve en su celular.', data: ['id' => $session->id]);
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 422);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos recargar la base.', message: $th->getMessage());
         }

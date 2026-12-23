@@ -39,6 +39,8 @@ class VoidPaymentService extends BaseService
                 message: "Pago {$payment->receipt()} anulado: el saldo volvió al crédito.",
                 data: (new PaymentResource($this->paymentRepository->getById($voided->id), receipt: true))->resolve(),
             );
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 422);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos anular el pago.', message: $th->getMessage());
         }

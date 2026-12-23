@@ -62,6 +62,8 @@ class ApproveLoanService extends BaseService
             Push::notify(new LoanReviewedNotification($approved));
 
             return Result::success(message: "Aprobado: {$approved->code()} ya se puede entregar.", data: ['id' => $approved->id, 'status' => $approved->status]);
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 409);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos aprobar el crédito.', message: $th->getMessage());
         }

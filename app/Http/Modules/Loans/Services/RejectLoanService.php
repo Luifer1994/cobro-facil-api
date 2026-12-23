@@ -25,7 +25,7 @@ class RejectLoanService extends BaseService
                 return Result::failure(error: 'Este crédito ya no está por aprobar.', code: 422);
             }
 
-            $rejected = $this->loanRepository->updateStatus($loan, [
+            $rejected = $this->loanRepository->reject($loan, [
                 'status' => Loan::STATUS_REJECTED,
                 'rejection_reason' => trim($data['reason']),
                 'reviewed_by' => auth()->id(),
@@ -36,6 +36,8 @@ class RejectLoanService extends BaseService
             Push::notify(new LoanReviewedNotification($rejected));
 
             return Result::success(message: "Crédito {$loan->code()} rechazado.", data: ['id' => $loan->id, 'status' => Loan::STATUS_REJECTED]);
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 409);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos rechazar el crédito.', message: $th->getMessage());
         }

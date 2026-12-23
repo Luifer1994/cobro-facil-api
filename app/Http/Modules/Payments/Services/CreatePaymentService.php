@@ -102,6 +102,10 @@ class CreatePaymentService extends BaseService
                 'collected_by' => auth()->id(),
                 'recorded_at' => $recordedAt,
             ], $allocations);
+            // El mismo pago entró por otro envío mientras se subía la foto: queda la de ese.
+            if ($evidenceUrl !== $payment->evidence_url) {
+                $this->deleteUploaded($evidenceUrl);
+            }
 
             return Result::success(
                 message: 'Pago de '.Money::format($amount).' registrado.',

@@ -41,6 +41,12 @@ class CollectionRouteRepository extends BaseRepository
             ->get();
     }
 
+    /** Los ids de sus rutas, o null si las ve todas. */
+    public function idsLimitedTo(User $user): ?array
+    {
+        return $user->can('routes-all-access') ? null : $this->getForUser($user)->pluck('id')->all();
+    }
+
     public function syncCollectors(CollectionRoute $route, array $userIds): void
     {
         $route->users()->sync($userIds);

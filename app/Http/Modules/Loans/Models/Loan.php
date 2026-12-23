@@ -38,6 +38,9 @@ class Loan extends BaseModel
     /** Los que de verdad se entregaron: sus cargos ya se cobraron. */
     public const DELIVERED_STATUSES = [self::STATUS_ACTIVE, self::STATUS_PAID, self::STATUS_RENEWED];
 
+    /** Cuándo se entregó: el día que se aprobó o, si no pidió aprobación, el día que se creó. */
+    public const DELIVERED_AT = 'coalesce(loans.reviewed_at, loans.created_at)';
+
     /** "24 cuotas diarias" (bitácora). */
     public const FREQUENCY_LABELS = ['diario' => 'diarias', 'semanal' => 'semanales', 'quincenal' => 'quincenales', 'mensual' => 'mensuales', 'cada' => 'cada pocos días'];
 

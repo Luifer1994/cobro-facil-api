@@ -150,17 +150,6 @@ trait CloudflareR2
         return $this->deleteFileFromR2(str_replace($baseUrl.'/', '', $url));
     }
 
-    protected function fileExistsInR2(string $key): bool
-    {
-        try {
-            $this->initializeR2Client()->headObject(['Bucket' => $this->r2Bucket(), 'Key' => $key]);
-
-            return true;
-        } catch (AwsException) {
-            return false;
-        }
-    }
-
     protected function getMimeType(string $extension): string
     {
         $mimeTypes = [

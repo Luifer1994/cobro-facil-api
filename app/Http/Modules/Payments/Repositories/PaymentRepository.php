@@ -130,13 +130,22 @@ class PaymentRepository extends BaseRepository
     }
 
     /**
-     * Guarda el pago y lo aplica a las cuotas en una sola transacción, con las cuotas bloqueadas. Si mientras tanto
-     * otra persona cobró y una cuota ya no alcanza, falla con DomainException y no guarda nada.
+     * Guarda el pago y lo aplica a las cuotas en una sola transacción, con el crédito y sus cuotas bloqueados. Si mientras
+     * tanto llegó el mismo pago (el celular lo reenvió) devuelve ese; si otra persona cobró y una cuota ya no alcanza, o el
+     * crédito se cerró, falla con DomainException y no guarda nada.
      * `allocations`: [número de cuota => monto]. Si el crédito queda en cero pasa a pagado.
      */
     public function record(Loan $loan, array $attributes, array $allocations): Payment
     {
         return DB::transaction(function () use ($loan, $attributes, $allocations) {
+            $status = Loan::query()->where('id', $loan->id)->lockForUpdate()->value('status');
+            $existing = $this->payment->newQuery()->where('id', $attributes['id'])->first();
+            if ($existing) {
+                return $existing;
+            }
+            if ($status !== Loan::STATUS_ACTIVE) {
+                throw new \DomainException('El crédito se cerró mientras cobrabas.');
+            }
             $installments = LoanInstallment::query()->where('loan_id', $loan->id)->lockForUpdate()->get()->keyBy('number');
 
             foreach ($allocations as $number => $amount) {
@@ -164,18 +173,28 @@ class PaymentRepository extends BaseRepository
         });
     }
 
-    /** Anula: devuelve a cada cuota lo que el pago le había abonado y, si el crédito estaba pagado, vuelve a activo. */
+    /**
+     * Anula: devuelve a cada cuota lo que el pago le había abonado y, si el crédito estaba pagado, vuelve a activo. Con el
+     * crédito y el pago bloqueados: si otra persona ya lo anuló o el crédito se renovó, falla con DomainException.
+     */
     public function void(Payment $payment, array $attributes): Payment
     {
         return DB::transaction(function () use ($payment, $attributes) {
+            $loan = Loan::query()->where('id', $payment->loan_id)->lockForUpdate()->firstOrFail();
+            if ($this->payment->newQuery()->where('id', $payment->id)->lockForUpdate()->value('status') !== Payment::STATUS_VALID) {
+                throw new \DomainException('Este pago ya está anulado.');
+            }
+            if (! in_array($loan->status, [Loan::STATUS_ACTIVE, Loan::STATUS_PAID], true)) {
+                throw new \DomainException("El crédito {$loan->code()} ya se cerró o se renovó: este pago no se puede anular.");
+            }
             foreach ($payment->allocations as $allocation) {
                 LoanInstallment::query()->where('id', $allocation->loan_installment_id)->lockForUpdate()->first()?->decrement('paid', $allocation->amount);
             }
             $payment->update($attributes);
-            if ($payment->loan->status === Loan::STATUS_PAID) {
-                $payment->loan->update(['status' => Loan::STATUS_ACTIVE, 'closed_at' => null]);
+            if ($loan->status === Loan::STATUS_PAID) {
+                $loan->update(['status' => Loan::STATUS_ACTIVE, 'closed_at' => null]);
             } else {
-                $payment->loan->touchSync();
+                $loan->touchSync();
             }
 
             return $payment->refresh();

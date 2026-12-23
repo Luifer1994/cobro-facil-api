@@ -48,6 +48,8 @@ class CreateLoanService extends BaseService
                 data: ['id' => $loan->id, 'code' => $loan->code(), 'status' => $loan->status],
                 code: 201,
             );
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 409);
         } catch (\Throwable $th) {
             return Result::failure(error: self::MESSAGE_CREATED_FAILURE, message: $th->getMessage());
         }

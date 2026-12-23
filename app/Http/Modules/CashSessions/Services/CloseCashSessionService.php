@@ -38,38 +38,47 @@ class CloseCashSessionService extends BaseService
             if ($session->status !== CashSession::STATUS_OPEN) {
                 return Result::failure(error: 'Esa caja ya está cerrada.', code: 422);
             }
-            $now = now();
-            $totals = $this->cashSessionRepository->totals($session->user_id, $session->opened_at->toDateTimeString(), $now->toDateTimeString(), $session->id);
-            $expected = CashAccount::expected($session->base_amount, $totals);
-            $rows = $this->accountRows($totals['accounts'], $data);
-            if (is_string($rows)) {
-                return Result::failure(error: $rows, code: 422);
-            }
-            $counted = array_sum(array_column($rows, 'counted'));
-            $difference = $counted - $expected;
-            $note = isset($data['note']) ? trim($data['note']) ?: null : null;
-            $off = array_filter($rows, fn ($row) => $row['counted'] !== $row['expected']);
-            if ($off !== [] && ! $note) {
-                return Result::failure(error: 'No cuadra por '.Money::format(abs($difference ?: array_sum(array_map(fn ($row) => abs($row['counted'] - $row['expected']), $off)))).': escribe una nota con lo que pasó.', code: 422);
-            }
-            $this->cashSessionRepository->saveAccounts($session, $rows);
 
-            $closed = $this->cashSessionRepository->close($session, [
-                'status' => CashSession::STATUS_CLOSED,
-                'closed_at' => $now,
-                'closed_by' => auth()->id(),
-                'totals' => $totals,
-                'expected_cash' => $expected,
-                'counted_cash' => $counted,
-                'difference' => $difference,
-                'close_note' => $note,
-            ]);
-            $message = $difference === 0 ? 'Caja liquidada: cuadra.' : ($difference > 0 ? 'Caja liquidada: sobran ' : 'Caja liquidada: faltan ').($difference ? Money::format(abs($difference)).'.' : '');
-
-            return Result::success(message: trim($message), data: (new CashSessionResource($closed))->resolve());
+            return $this->cashSessionRepository->whileOpen($session, fn () => $this->settle($session, $data));
+        } catch (\DomainException $exception) {
+            return Result::failure(error: $exception->getMessage(), code: 422);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos liquidar la caja.', message: $th->getMessage());
         }
+    }
+
+    /** La cuenta y el cierre, con la caja bloqueada. */
+    private function settle(CashSession $session, array $data): Result
+    {
+        $now = now();
+        $totals = $this->cashSessionRepository->totals($session->user_id, $session->opened_at->toDateTimeString(), $now->toDateTimeString(), $session->id);
+        $expected = CashAccount::expected($session->base_amount, $totals);
+        $rows = $this->accountRows($totals['accounts'], $data);
+        if (is_string($rows)) {
+            return Result::failure(error: $rows, code: 422);
+        }
+        $counted = array_sum(array_column($rows, 'counted'));
+        $difference = $counted - $expected;
+        $note = isset($data['note']) ? trim($data['note']) ?: null : null;
+        $off = array_filter($rows, fn ($row) => $row['counted'] !== $row['expected']);
+        if ($off !== [] && ! $note) {
+            return Result::failure(error: 'No cuadra por '.Money::format(abs($difference ?: array_sum(array_map(fn ($row) => abs($row['counted'] - $row['expected']), $off)))).': escribe una nota con lo que pasó.', code: 422);
+        }
+        $this->cashSessionRepository->saveAccounts($session, $rows);
+
+        $closed = $this->cashSessionRepository->close($session, [
+            'status' => CashSession::STATUS_CLOSED,
+            'closed_at' => $now,
+            'closed_by' => auth()->id(),
+            'totals' => $totals,
+            'expected_cash' => $expected,
+            'counted_cash' => $counted,
+            'difference' => $difference,
+            'close_note' => $note,
+        ]);
+        $message = $difference === 0 ? 'Caja liquidada: cuadra.' : ($difference > 0 ? 'Caja liquidada: sobran ' : 'Caja liquidada: faltan ').($difference ? Money::format(abs($difference)).'.' : '');
+
+        return Result::success(message: trim($message), data: (new CashSessionResource($closed))->resolve());
     }
 
     /**

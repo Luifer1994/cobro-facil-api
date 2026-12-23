@@ -19,6 +19,11 @@ class RefreshTokenService extends BaseService
             $token = $guard->refresh();
             $guard->setToken($token);
             $user = $guard->user();
+            if (! $user?->is_active) {
+                $guard->logout();
+
+                return Result::failure(error: 'Tu usuario está desactivado.', code: 401);
+            }
 
             return Result::success(message: 'Sesión renovada', data: [
                 'token' => $token,

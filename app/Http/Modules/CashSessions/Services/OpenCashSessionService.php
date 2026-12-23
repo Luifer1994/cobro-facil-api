@@ -11,6 +11,7 @@ use App\Http\Modules\Users\Repositories\UserRepository;
 use App\Support\BusinessDate;
 use App\Support\Money;
 use App\Support\Result;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 
 /**
@@ -55,7 +56,7 @@ class OpenCashSessionService extends BaseService
 
             [$dayStart] = BusinessDate::range(BusinessDate::today());
             $last = $this->cashSessionRepository->lastClosedSince($userId, $dayStart);
-            $session = $this->cashSessionRepository->create([
+            $session = $this->cashSessionRepository->open([
                 'id' => (string) Str::uuid7(),
                 'collection_route_id' => null,
                 'user_id' => $userId,
@@ -64,15 +65,15 @@ class OpenCashSessionService extends BaseService
                 'opened_at' => $last?->closed_at ?? $dayStart,
                 'opened_by' => auth()->id(),
                 'open_note' => isset($data['note']) ? trim($data['note']) ?: null : null,
-            ]);
-            $this->cashSessionRepository->saveAccounts($session, $parts->all());
-            $session->touchSync();
+            ], $parts->all());
 
             return Result::success(
                 message: "Caja abierta a {$user->name} con base de ".Money::format($base).'.',
                 data: (new CashSessionResource($this->cashSessionRepository->getById($session->id)))->resolve(),
                 code: 201,
             );
+        } catch (UniqueConstraintViolationException) {
+            return Result::failure(error: 'Ya tiene una caja abierta: liquídala primero.', code: 422);
         } catch (\Throwable $th) {
             return Result::failure(error: 'No pudimos abrir la caja.', message: $th->getMessage());
         }

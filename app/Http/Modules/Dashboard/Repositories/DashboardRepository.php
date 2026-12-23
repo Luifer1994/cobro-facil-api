@@ -6,6 +6,7 @@ use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Payments\Models\Payment;
 use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -34,7 +35,7 @@ class DashboardRepository extends BaseRepository
             DB::table('loans')->whereIn('collection_route_id', $routeIds)->min('created_at'),
         ])->filter()->min();
 
-        return $first ? \App\Support\BusinessDate::of(\Carbon\CarbonImmutable::parse($first, 'UTC')) : null;
+        return $first ? BusinessDate::of(CarbonImmutable::parse($first, 'UTC')) : null;
     }
 
     public function collectedByDay(array $routeIds, string $from, string $to): array
@@ -106,13 +107,13 @@ class DashboardRepository extends BaseRepository
             ->all();
     }
 
-    /** Entregado en créditos creados en el rango (sin los por aprobar ni rechazados). */
+    /** Entregado en el rango: cada crédito cuenta el día que se entregó (sin los por aprobar ni rechazados). */
     public function loanedBetween(array $routeIds, string $from, string $to): array
     {
         $row = DB::table('loans')
             ->whereIn('collection_route_id', $routeIds)
-            ->whereIn('status', [Loan::STATUS_ACTIVE, Loan::STATUS_RENEWED, Loan::STATUS_PAID])
-            ->whereBetween('created_at', [$from, $to])
+            ->whereIn('status', Loan::DELIVERED_STATUSES)
+            ->whereBetween(DB::raw(Loan::DELIVERED_AT), [$from, $to])
             ->selectRaw('coalesce(sum(delivered_amount), 0) as amount, count(*) as count')
             ->first();
 
@@ -215,7 +216,7 @@ class DashboardRepository extends BaseRepository
      * Las casas de los clientes que tocan hoy en las rutas, con cómo van: pagó (y cuánto), no pagó (y el motivo) o
      * pendiente (y cuánto debe hoy). Solo los que tienen el pin de la casa.
      */
-    public function dayStops(array $routeIds, string $today, string $from, string $to): \Illuminate\Support\Collection
+    public function dayStops(array $routeIds, string $today, string $from, string $to): Collection
     {
         $owed = DB::table('loan_installments')
             ->join('loans', 'loans.id', '=', 'loan_installments.loan_id')

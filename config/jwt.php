@@ -171,8 +171,8 @@ return [
     */
 
     'persistent_claims' => [
-        // 'foo',
-        // 'bar',
+        // Sin esto, al renovar el token se pierde a qué negocio pertenece.
+        'tenant_id',
     ],
 
     /*

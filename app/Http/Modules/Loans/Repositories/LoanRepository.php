@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Loans\Repositories;
 
 use App\Http\Bases\BaseRepository;
+use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Loans\Models\Loan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,6 +105,11 @@ class LoanRepository extends BaseRepository
             ->first();
     }
 
+    public function routeOf(string $id): ?string
+    {
+        return $this->loan->newQuery()->where('id', $id)->value('collection_route_id');
+    }
+
     /**
      * Los créditos activos de la ruta con el cliente (casa y pin) y sus cuotas: la ruta del día sale de aquí.
      * `alsoIds`: los que se cobraron hoy y ya quedaron pagados, para que sigan en la lista como visitados.
@@ -141,10 +147,18 @@ class LoanRepository extends BaseRepository
     /**
      * Guarda el crédito con su plan de cuotas, sus cargos y las partes de la entrega en una sola transacción.
      * `prepared`: lo que arma PrepareLoanService (installments, charges, disbursements) · `renewed`: el anterior que queda renovado.
+     * Con el cliente bloqueado se vuelve a revisar todo lo que pudo cambiar (DomainException); si el mismo crédito ya entró
+     * por otro envío del celular, devuelve ese.
      */
     public function createWithInstallments(array $attributes, array $prepared, ?Loan $renewed = null): Loan
     {
         return DB::transaction(function () use ($attributes, $prepared, $renewed) {
+            $this->lockClient($attributes['client_id']);
+            if (! empty($attributes['id']) && ($existing = $this->loan->newQuery()->where('id', $attributes['id'])->first())) {
+                return $existing;
+            }
+            $this->ensureNoOpenLoan($attributes, array_filter([$attributes['renewed_from_id'] ?? null]));
+            $this->lockRenewed($renewed, $attributes);
             $loan = $this->loan->newQuery()->create($attributes);
             $this->saveDetails($loan, $prepared);
             $renewed?->update(['status' => Loan::STATUS_RENEWED, 'closed_at' => now()]);
@@ -157,6 +171,10 @@ class LoanRepository extends BaseRepository
     public function activate(Loan $loan, array $attributes, array $prepared, ?Loan $renewed): Loan
     {
         return DB::transaction(function () use ($loan, $attributes, $prepared, $renewed) {
+            $this->lockClient($loan->client_id);
+            $this->lockPending($loan);
+            $this->ensureNoOpenLoan($attributes, array_filter([$loan->id, $renewed?->id]));
+            $this->lockRenewed($renewed, $attributes);
             $loan->installments()->delete();
             $loan->charges()->delete();
             $loan->disbursements()->delete();
@@ -168,11 +186,52 @@ class LoanRepository extends BaseRepository
         });
     }
 
-    public function updateStatus(Loan $loan, array $attributes): Loan
+    /** Rechaza uno por aprobar. Si otra persona ya lo revisó, falla con DomainException. */
+    public function reject(Loan $loan, array $attributes): Loan
     {
-        $loan->update($attributes);
+        return DB::transaction(function () use ($loan, $attributes) {
+            $this->lockPending($loan);
+            $loan->update($attributes);
 
-        return $loan->refresh();
+            return $loan->refresh();
+        });
+    }
+
+    /**
+     * Un crédito a la vez por cliente. El orden siempre es cliente → crédito → cuotas, para que dos personas nunca se queden
+     * esperando la una a la otra. `no key update` no frena los pagos, que solo hacen referencia al cliente.
+     */
+    private function lockClient(string $clientId): void
+    {
+        Client::query()->where('id', $clientId)->lock('for no key update')->value('id');
+    }
+
+    private function lockPending(Loan $loan): void
+    {
+        if ($this->loan->newQuery()->where('id', $loan->id)->lockForUpdate()->value('status') !== Loan::STATUS_PENDING) {
+            throw new \DomainException('Este crédito ya no está por aprobar.');
+        }
+    }
+
+    private function ensureNoOpenLoan(array $attributes, array $exceptLoanIds): void
+    {
+        $open = $this->findOpenForClientInRoute($attributes['client_id'], $attributes['collection_route_id'], array_values($exceptLoanIds));
+        if ($open) {
+            throw new \DomainException("El cliente ya tiene el crédito {$open->code()} abierto en esta ruta.");
+        }
+    }
+
+    /** El que se renueva tiene que seguir activo y deber lo mismo que se descontó: pudo entrar un pago mientras tanto. */
+    private function lockRenewed(?Loan $renewed, array $attributes): void
+    {
+        if (! $renewed) {
+            return;
+        }
+        $status = $this->loan->newQuery()->where('id', $renewed->id)->lockForUpdate()->value('status');
+        $balance = (int) $renewed->installments()->reorder()->sum(DB::raw('amount - paid'));
+        if ($status !== Loan::STATUS_ACTIVE || $balance !== (int) $attributes['renewal_balance']) {
+            throw new \DomainException("El saldo del crédito {$renewed->code()} cambió mientras lo renovabas. Vuelve a intentarlo.");
+        }
     }
 
     private function saveDetails(Loan $loan, array $prepared): void
