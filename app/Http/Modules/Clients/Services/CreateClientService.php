@@ -7,11 +7,14 @@ use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Clients\Repositories\ClientRepository;
 use App\Http\Modules\Clients\Resources\ClientResource;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 
 /** Registra un cliente. El id lo puede mandar el celular (sin señal): si ya llegó, devuelve ese cliente. */
 class CreateClientService extends BaseService
 {
+    use CloudflareR2;
+
     private const FIELDS = [
         'document_number', 'phone', 'occupation', 'address', 'neighborhood',
         'reference_name', 'reference_phone', 'latitude', 'longitude', 'location_accuracy',

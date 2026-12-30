@@ -7,10 +7,13 @@ use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
 use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\PaymentMethods\Resources\PaymentMethodResource;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 
 class UpdatePaymentMethodService extends BaseService
 {
+    use CloudflareR2;
+
     public function __construct(private PaymentMethodRepository $paymentMethodRepository) {}
 
     public function execute(string $id, array $data): Result

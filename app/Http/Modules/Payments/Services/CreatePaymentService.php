@@ -16,6 +16,7 @@ use App\Support\DeviceTime;
 use App\Support\Money;
 use App\Support\PaymentAllocator;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,8 @@ use Illuminate\Support\Str;
  */
 class CreatePaymentService extends BaseService
 {
+    use CloudflareR2;
+
     public function __construct(
         private PaymentRepository $paymentRepository,
         private LoanRepository $loanRepository,

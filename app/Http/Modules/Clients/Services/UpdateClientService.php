@@ -7,10 +7,13 @@ use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Clients\Repositories\ClientRepository;
 use App\Http\Modules\Clients\Resources\ClientResource;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 
 class UpdateClientService extends BaseService
 {
+    use CloudflareR2;
+
     private const FIELDS = [
         'document_number', 'phone', 'occupation', 'address', 'neighborhood',
         'reference_name', 'reference_phone', 'latitude', 'longitude', 'location_accuracy', 'is_blocked',

@@ -138,6 +138,8 @@ jobs:
             $compose exec -T api php artisan root:sync
             # Festivos de los países que falten (los demás se refrescan solos cada semana). Si la API pública falla, no frena.
             $compose exec -T api php artisan holidays:sync --missing || true
+            # El precio en la moneda de cada país (después se refresca solo a diario).
+            $compose exec -T api php artisan prices:sync || true
             $compose exec -T api php artisan optimize:clear
             $compose exec -T api php artisan optimize
             # Los procesos largos leen el código nuevo.

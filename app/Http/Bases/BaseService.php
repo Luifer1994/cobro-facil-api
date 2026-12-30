@@ -2,12 +2,8 @@
 
 namespace App\Http\Bases;
 
-use App\Traits\CloudflareR2;
-
 class BaseService
 {
-    use CloudflareR2;
-
     const MESSAGE_CREATED_SUCCESS = 'Registro creado correctamente';
 
     const MESSAGE_UPDATED_SUCCESS = 'Registro actualizado correctamente';

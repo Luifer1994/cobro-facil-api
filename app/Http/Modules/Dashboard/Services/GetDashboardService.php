@@ -151,24 +151,33 @@ class GetDashboardService extends BaseService
         return $months;
     }
 
-    /** Utilidad del periodo (interés cobrado menos gastos) contra el periodo anterior del mismo largo. */
+    /** Utilidad del periodo contra el periodo anterior del mismo largo (`$all`: todo, sin comparar). */
     private function periodProfit(array $routeIds, string $start, string $end, bool $withExpenses, bool $all = false): array
     {
-        $profit = function (string $a, string $b) use ($routeIds, $withExpenses) {
-            [$from] = BusinessDate::range($a);
-            [, $to] = BusinessDate::range($b);
-
-            return $this->dashboardRepository->interestCollected($routeIds, $from, $to) - ($withExpenses ? $this->dashboardRepository->expensesBetween($routeIds, $from, $to) : 0);
-        };
+        $current = $this->profit($routeIds, $start, $end, $withExpenses);
+        if ($all) {
+            return [...$this->compare($current, null), 'period' => true, 'all' => true];
+        }
         $first = CarbonImmutable::parse($start);
         $days = $first->diffInDays(CarbonImmutable::parse($end)) + 1;
-        $current = $profit($start, $end);
-        if ($all) {
-            return ['profit' => $current, 'previous' => null, 'trend' => null, 'period' => true, 'all' => true];
-        }
-        $previous = $profit($first->subDays($days)->toDateString(), $first->subDay()->toDateString());
+        $previous = $this->profit($routeIds, $first->subDays($days)->toDateString(), $first->subDay()->toDateString(), $withExpenses);
 
-        return ['profit' => $current, 'previous' => $previous, 'trend' => $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : null, 'period' => true];
+        return [...$this->compare($current, $previous), 'period' => true];
+    }
+
+    /** Interés cobrado menos gastos entre dos días del negocio, ambos incluidos. */
+    private function profit(array $routeIds, string $start, string $end, bool $withExpenses): int
+    {
+        [$from] = BusinessDate::range($start);
+        [, $to] = BusinessDate::range($end);
+
+        return $this->dashboardRepository->interestCollected($routeIds, $from, $to) - ($withExpenses ? $this->dashboardRepository->expensesBetween($routeIds, $from, $to) : 0);
+    }
+
+    /** @return array{profit: int, previous: ?int, trend: ?float} `trend`: cuánto subió o bajó, en porcentaje. */
+    private function compare(int $current, ?int $previous): array
+    {
+        return ['profit' => $current, 'previous' => $previous, 'trend' => $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : null];
     }
 
     /** Recaudo de los últimos 15 días (hoy en curso al final). */
@@ -201,23 +210,17 @@ class GetDashboardService extends BaseService
         ])->values()->all();
     }
 
-    /** Utilidad del mes: interés cobrado menos gastos, contra el mes pasado. */
+    /** Utilidad del mes contra el mes pasado hasta el mismo día, para comparar parejo. */
     private function month(array $routeIds, string $today, bool $withExpenses): array
     {
         $day = CarbonImmutable::parse($today);
-        $profit = function (CarbonImmutable $start, CarbonImmutable $end) use ($routeIds, $withExpenses) {
-            [$from] = BusinessDate::range($start->toDateString());
-            [, $to] = BusinessDate::range($end->toDateString());
-            $interest = $this->dashboardRepository->interestCollected($routeIds, $from, $to);
-
-            return $interest - ($withExpenses ? $this->dashboardRepository->expensesBetween($routeIds, $from, $to) : 0);
-        };
-        $current = $profit($day->startOfMonth(), $day);
-        // El mes pasado hasta el mismo día, para comparar parejo.
         $lastStart = $day->subMonthNoOverflow()->startOfMonth();
-        $previous = $profit($lastStart, $lastStart->addDays(min($day->day, $lastStart->daysInMonth) - 1));
+        $lastEnd = $lastStart->addDays(min($day->day, $lastStart->daysInMonth) - 1);
 
-        return ['profit' => $current, 'previous' => $previous, 'trend' => $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : null];
+        return $this->compare(
+            $this->profit($routeIds, $day->startOfMonth()->toDateString(), $today, $withExpenses),
+            $this->profit($routeIds, $lastStart->toDateString(), $lastEnd->toDateString(), $withExpenses),
+        );
     }
 
     /** Lo que cobró cada cobrador en el periodo y su última posición de hoy (`$dayFrom`). */

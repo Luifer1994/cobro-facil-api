@@ -13,6 +13,7 @@ use App\Support\BusinessDate;
 use App\Support\DeviceTime;
 use App\Support\Money;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
@@ -22,6 +23,8 @@ use Illuminate\Support\Str;
  */
 class CreateExpenseService extends BaseService
 {
+    use CloudflareR2;
+
     public function __construct(
         private ExpenseRepository $expenseRepository,
         private ExpenseCategoryRepository $categoryRepository,

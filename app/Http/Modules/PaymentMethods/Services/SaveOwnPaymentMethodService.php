@@ -7,11 +7,14 @@ use App\Http\Modules\PaymentMethods\Models\PaymentMethod;
 use App\Http\Modules\PaymentMethods\Repositories\PaymentMethodRepository;
 use App\Http\Modules\PaymentMethods\Resources\PaymentMethodResource;
 use App\Support\Result;
+use App\Traits\CloudflareR2;
 use Illuminate\Http\UploadedFile;
 
 /** Crea (sin `id`) o cambia una cuenta personal de quien la registra, con su logo y su QR. Solo puede tocar las suyas. */
 class SaveOwnPaymentMethodService extends BaseService
 {
+    use CloudflareR2;
+
     public function __construct(private PaymentMethodRepository $paymentMethodRepository) {}
 
     public function execute(array $data, ?string $id = null): Result
