@@ -23,9 +23,9 @@ class UserRepository extends BaseRepository
     /** Por celular o correo, el mismo campo del login. */
     public function getByLogin(string $login): ?User
     {
-        [$column, $value] = LoginIdentifier::parse($login);
+        [$column, $values] = LoginIdentifier::parse($login);
 
-        return $this->userModel->newQuery()->where($column, $value)->first();
+        return $this->userModel->newQuery()->whereIn($column, $values)->first();
     }
 
     public function getAll(int $limit, ?string $search, ?int $roleId = null, ?bool $active = null): LengthAwarePaginator

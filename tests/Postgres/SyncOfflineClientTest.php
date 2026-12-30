@@ -6,7 +6,6 @@ use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Holidays\Models\Holiday;
 use App\Http\Modules\Holidays\Repositories\HolidayRepository;
 use App\Http\Modules\Loans\Models\Loan;
-use App\Http\Modules\Settings\Models\BusinessSetting;
 use App\Http\Modules\Sync\Models\SyncCommand;
 use App\Http\Modules\Sync\Services\PullChangesService;
 use App\Http\Modules\Sync\Services\PushCommandsService;
@@ -22,7 +21,7 @@ class SyncOfflineClientTest extends PostgresTestCase
         parent::setUp();
         // Los festivos salen de la base central, que aquí no se prueba.
         $this->mock(HolidayRepository::class)->shouldReceive('getByYear')
-            ->andReturnUsing(fn (int $year) => new Collection([(new Holiday)->forceFill(['date' => "$year-01-01", 'year' => $year, 'name' => 'Año Nuevo'])]));
+            ->andReturnUsing(fn (int $year, string $country) => new Collection([(new Holiday)->forceFill(['date' => "$year-01-01", 'year' => $year, 'name' => 'Año Nuevo'])]));
     }
 
     private function allow(string ...$names): void
@@ -56,7 +55,7 @@ class SyncOfflineClientTest extends PostgresTestCase
     private function loanPayload(string $clientId): array
     {
         return ['client_id' => $clientId, 'amount' => 100_000, 'interest_rate' => 20, 'installments_count' => 10, 'frequency' => 'diario',
-            'off_days' => [], 'skip_holidays' => false, 'rounding' => BusinessSetting::ROUNDINGS[0], 'charges' => [], 'disbursements' => [['payment_method_id' => $this->cash->id, 'amount' => 100_000]]];
+            'off_days' => [], 'skip_holidays' => false, 'rounding' => 100, 'charges' => [], 'disbursements' => [['payment_method_id' => $this->cash->id, 'amount' => 100_000]]];
     }
 
     public function test_el_credito_hecho_sin_senal_queda_en_la_ficha_que_ya_existia(): void

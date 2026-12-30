@@ -17,11 +17,11 @@ class TenantUserLoginRepository extends BaseRepository
     /** Negocios activos donde ese celular o correo tiene un usuario activo. */
     public function activeByLogin(string $login): Collection
     {
-        [$column, $value] = LoginIdentifier::parse($login);
+        [$column, $values] = LoginIdentifier::parse($login);
 
         return $this->tenantUserLogin->newQuery()
             ->with('tenant')
-            ->where($column, $value)
+            ->whereIn($column, $values)
             ->where('is_active', true)
             ->whereHas('tenant', fn ($query) => $query->where('is_active', true))
             ->get();

@@ -7,6 +7,7 @@ use App\Http\Modules\Loans\Models\Loan;
 use App\Http\Modules\Loans\Models\LoanInstallment;
 use App\Http\Modules\Payments\Models\CollectionVisit;
 use App\Http\Modules\Payments\Models\Payment;
+use App\Support\Country;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -41,9 +42,9 @@ class PaymentRepository extends BaseRepository
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->when($methodId, fn ($query) => $query->where('payment_method_id', $methodId))
             ->when($search, fn ($query) => $query->whereHas('client', function ($client) use ($search) {
-                $digits = preg_replace('/\D/', '', $search);
+                $document = Country::current()->cleanDocument($search);
                 $client->where('name', 'ilike', "%{$search}%")
-                    ->when($digits !== '', fn ($inner) => $inner->orWhere('document_number', 'like', "%{$digits}%"));
+                    ->when($document !== '', fn ($inner) => $inner->orWhere('document_number', 'like', "%{$document}%"));
             }))
             ->orderByDesc('recorded_at')
             ->paginate($limit);

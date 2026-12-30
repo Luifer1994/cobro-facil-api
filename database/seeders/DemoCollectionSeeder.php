@@ -363,10 +363,10 @@ class DemoCollectionSeeder extends Seeder
     /** Una hora de la jornada (7:00 a 17:30 en Bogotá) en UTC; hoy, nunca después de ahora. */
     private function momentOn(string $date): string
     {
-        $start = CarbonImmutable::parse($date.' 07:00', BusinessDate::TIMEZONE);
-        $end = CarbonImmutable::parse($date.' 17:30', BusinessDate::TIMEZONE);
+        $start = CarbonImmutable::parse($date.' 07:00', BusinessDate::timezone());
+        $end = CarbonImmutable::parse($date.' 17:30', BusinessDate::timezone());
         if ($date === $this->today) {
-            $end = CarbonImmutable::now(BusinessDate::TIMEZONE)->subMinutes(5);
+            $end = CarbonImmutable::now(BusinessDate::timezone())->subMinutes(5);
             if ($end <= $start) {
                 $start = $end->subHour();
             }

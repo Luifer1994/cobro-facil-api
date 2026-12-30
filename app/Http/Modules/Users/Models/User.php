@@ -4,6 +4,7 @@ namespace App\Http\Modules\Users\Models;
 
 use App\Http\Modules\CollectionRoutes\Models\CollectionRoute;
 use App\Support\AuditTrail;
+use App\Support\Country;
 use App\Support\Money;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -83,7 +84,7 @@ class User extends Authenticatable implements JWTSubject
             return ['category' => 'users', 'action' => 'user.created', 'summary' => "creó el usuario {$this->name}", 'detail' => implode(' · ', array_filter([$this->phone, $this->email]))];
         }
         $changes = AuditTrail::diff($this, [
-            'name' => 'Nombre', 'phone' => 'Celular', 'email' => 'Correo', 'document_number' => 'Cédula', 'is_active' => 'Activo',
+            'name' => 'Nombre', 'phone' => 'Celular', 'email' => 'Correo', 'document_number' => ucfirst(Country::current()->documentName()), 'is_active' => 'Activo',
             'loan_limit' => 'Presta sin aprobación hasta', 'can_change_interest' => 'Cambia el interés', 'require_payment_photo' => 'Foto al cobrar',
         ], [
             'is_active' => fn ($value) => AuditTrail::yesNo($value),

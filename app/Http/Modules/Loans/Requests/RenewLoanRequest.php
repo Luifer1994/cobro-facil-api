@@ -4,7 +4,9 @@ namespace App\Http\Modules\Loans\Requests;
 
 use App\Http\Bases\BaseFormRequest;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Support\Country;
 use App\Support\LoanCharges;
+use App\Support\Money;
 use Illuminate\Validation\Rule;
 
 /** Condiciones de un crédito. Nuevo crédito (CreateLoanRequest) le suma el cliente. */
@@ -15,7 +17,7 @@ class RenewLoanRequest extends BaseFormRequest
         return [
             // Lo pone el celular (crédito hecho sin señal): si llega dos veces no se repite.
             'id' => ['nullable', 'uuid'],
-            'amount' => ['required', 'integer', 'min:1000', 'max:9999999999'],
+            'amount' => ['required', 'integer', 'min:'.Country::current()->money()['min_loan'], 'max:9999999999'],
             'interest_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'installments_count' => ['required', 'integer', 'min:1', 'max:366'],
             'frequency' => ['required', Rule::in(BusinessSetting::FREQUENCIES)],
@@ -23,7 +25,7 @@ class RenewLoanRequest extends BaseFormRequest
             'off_days' => ['present', 'array', 'max:6'],
             'off_days.*' => ['integer', 'between:0,6', 'distinct'],
             'skip_holidays' => ['required', 'boolean'],
-            'rounding' => ['required', Rule::in(BusinessSetting::ROUNDINGS)],
+            'rounding' => ['required', Rule::in(Country::current()->money()['roundings'])],
             'disbursements' => ['present', 'array', 'max:5'],
             'disbursements.*.payment_method_id' => ['required', 'uuid', 'distinct'],
             'disbursements.*.amount' => ['required', 'integer', 'min:1'],
@@ -54,7 +56,7 @@ class RenewLoanRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'amount.min' => 'Presta por lo menos $ 1.000.',
+            'amount.min' => 'Presta por lo menos '.Money::format(Country::current()->money()['min_loan']).'.',
             'off_days.max' => 'Deja por lo menos un día de cobro.',
             'every_days.required_if' => 'Escribe cada cuántos días paga.',
             'disbursements.*.payment_method_id.distinct' => 'No repitas el mismo medio: suma los valores.',

@@ -19,7 +19,7 @@ class PaymentResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $day = $this->recorded_at?->setTimezone(BusinessDate::TIMEZONE)->toDateString();
+        $day = $this->recorded_at?->setTimezone(BusinessDate::timezone())->toDateString();
 
         return [
             'id' => $this->id,

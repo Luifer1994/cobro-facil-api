@@ -4,6 +4,7 @@ namespace App\Http\Modules\Settings\Requests;
 
 use App\Http\Bases\BaseFormRequest;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Support\Country;
 use App\Support\LoanCharges;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class UpdateSettingsRequest extends BaseFormRequest
             'skip_holidays' => ['required', 'boolean'],
             'frequencies' => ['required', 'array', 'min:1'],
             'frequencies.*' => [Rule::in(BusinessSetting::FREQUENCIES), 'distinct'],
-            'rounding' => ['required', 'integer', Rule::in(BusinessSetting::ROUNDINGS)],
+            'rounding' => ['required', 'integer', Rule::in(Country::current()->money()['roundings'])],
             'overpayment_mode' => ['required', Rule::in(BusinessSetting::OVERPAYMENT_MODES)],
             'overdue_after' => ['required', 'integer', 'between:1,30'],
             'late_fee' => ['nullable', 'integer', 'min:0'],

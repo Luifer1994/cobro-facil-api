@@ -4,6 +4,7 @@ namespace App\Http\Modules\Settings\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Settings\Models\BusinessSetting;
+use App\Support\Country;
 
 class BusinessSettingRepository extends BaseRepository
 {
@@ -12,7 +13,7 @@ class BusinessSettingRepository extends BaseRepository
         parent::__construct($businessSetting);
     }
 
-    /** La única fila del negocio; si no existe, nace con los valores por defecto. */
+    /** La única fila del negocio; si no existe, nace con los valores por defecto y el redondeo de su moneda. */
     public function current(): BusinessSetting
     {
         $setting = $this->businessSetting->newQuery()->first();
@@ -20,6 +21,6 @@ class BusinessSettingRepository extends BaseRepository
             return $setting;
         }
 
-        return $this->businessSetting->newQuery()->create([])->refresh();
+        return $this->businessSetting->newQuery()->create(['rounding' => Country::current()->money()['rounding']])->refresh();
     }
 }

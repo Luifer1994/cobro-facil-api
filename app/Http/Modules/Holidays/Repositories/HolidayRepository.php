@@ -14,23 +14,23 @@ class HolidayRepository extends BaseRepository
         parent::__construct($holiday);
     }
 
-    public function getByYear(int $year): Collection
+    public function getByYear(int $year, string $country): Collection
     {
         return $this->holiday->newQuery()
-            ->where('country', Holiday::COUNTRY)
+            ->where('country', $country)
             ->where('year', $year)
             ->orderBy('date')
             ->get();
     }
 
-    /** Reemplaza los festivos del año por los recibidos: `[['date' => 'Y-m-d', 'name' => ...], ...]`. */
-    public function replaceYear(int $year, array $holidays): void
+    /** Reemplaza los festivos de ese país en el año por los recibidos: `[['date' => 'Y-m-d', 'name' => ...], ...]`. */
+    public function replaceYear(int $year, string $country, array $holidays): void
     {
-        DB::connection('central')->transaction(function () use ($year, $holidays) {
-            $this->holiday->newQuery()->where('country', Holiday::COUNTRY)->where('year', $year)->delete();
+        DB::connection('central')->transaction(function () use ($year, $country, $holidays) {
+            $this->holiday->newQuery()->where('country', $country)->where('year', $year)->delete();
             foreach ($holidays as $holiday) {
                 $this->holiday->newQuery()->create([
-                    'country' => Holiday::COUNTRY,
+                    'country' => $country,
                     'year' => $year,
                     'date' => $holiday['date'],
                     'name' => $holiday['name'],

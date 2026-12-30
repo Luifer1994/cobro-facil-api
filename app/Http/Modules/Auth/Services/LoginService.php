@@ -5,6 +5,7 @@ namespace App\Http\Modules\Auth\Services;
 use App\Http\Bases\BaseService;
 use App\Http\Modules\Auth\Support\SessionPresenter;
 use App\Http\Modules\Users\Repositories\UserRepository;
+use App\Support\Country;
 use App\Support\Result;
 use Illuminate\Support\Facades\Hash;
 use Tymon\JWTAuth\JWTGuard;
@@ -31,6 +32,11 @@ class LoginService extends BaseService
 
             if (tenancy()->initialized && tenancy()->tenant && ! tenancy()->tenant->is_active) {
                 return Result::failure(error: 'Este negocio no está activo');
+            }
+
+            // Una app de antes de los países mostraría los centavos como pesos enteros: mejor que se actualice.
+            if (Country::current()->code !== Country::DEFAULT && empty($data['supports_countries'])) {
+                return Result::failure(error: 'Hay una versión nueva de la app. Ciérrala por completo, ábrela con internet y vuelve a entrar.', code: 426);
             }
 
             /** @var JWTGuard $guard */

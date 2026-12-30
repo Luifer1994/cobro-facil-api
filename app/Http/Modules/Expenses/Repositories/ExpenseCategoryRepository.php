@@ -4,6 +4,7 @@ namespace App\Http\Modules\Expenses\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Expenses\Models\ExpenseCategory;
+use App\Support\Country;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -48,8 +49,10 @@ class ExpenseCategoryRepository extends BaseRepository
         if ($this->category->newQuery()->exists()) {
             return;
         }
+        // Los topes sugeridos están en pesos colombianos: en otra moneda nacen sin tope.
+        $inPesos = Country::current()->currency === 'COP';
         foreach (ExpenseCategory::DEFAULTS as $sort => $attributes) {
-            $this->category->newQuery()->create([...$attributes, 'id' => (string) Str::uuid7(), 'sort' => $sort, 'is_active' => true]);
+            $this->category->newQuery()->create([...$attributes, 'daily_cap' => $inPesos ? $attributes['daily_cap'] : null, 'id' => (string) Str::uuid7(), 'sort' => $sort, 'is_active' => true]);
         }
     }
 }

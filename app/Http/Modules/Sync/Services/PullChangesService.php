@@ -10,6 +10,7 @@ use App\Http\Modules\Settings\Repositories\BusinessSettingRepository;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
 use App\Http\Modules\Sync\Support\SyncScope;
 use App\Http\Modules\Sync\Support\SyncSerializer;
+use App\Support\Country;
 use App\Support\Result;
 use Illuminate\Support\Collection;
 
@@ -93,18 +94,20 @@ class PullChangesService extends BaseService
 
             $serializer = new SyncSerializer($this->businessSettingRepository->current()->overdue_after);
             $year = (int) now()->year;
+            $country = Country::current()->code;
 
             return Result::success(message: self::MESSAGE_GETS_SUCCESS, data: [
                 'cursor' => $next,
                 'has_more' => $hasMore,
                 'reset' => $reset,
-                'scope' => $scope->key(),
+                // Con otro país cambian la moneda y los festivos: el celular baja la copia de nuevo.
+                'scope' => $scope->key().($country === Country::DEFAULT ? '' : ':'.$country),
                 'server_time' => now()->toIso8601String(),
                 'route_id' => $routeId,
                 'changes' => [
                     ...$serializer->tables($tables),
                     'holidays' => $cursor === 0
-                        ? $this->holidayRepository->getByYear($year)->concat($this->holidayRepository->getByYear($year + 1))
+                        ? $this->holidayRepository->getByYear($year, $country)->concat($this->holidayRepository->getByYear($year + 1, $country))
                             ->map(fn ($holiday) => ['date' => substr((string) $holiday->date, 0, 10), 'name' => $holiday->name])->values()->all()
                         : [],
                 ],

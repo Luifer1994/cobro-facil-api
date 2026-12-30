@@ -8,8 +8,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Un festivo nuevo por ley entra solo en la siguiente pasada. Cada semana: el 1 de enero ya tiene que estar el año nuevo.
+// Los festivos de todos los países. Uno nuevo por ley entra solo en la siguiente pasada. Cada semana: el 1 de enero ya tiene que estar el año nuevo.
 Schedule::command('holidays:sync')->weeklyOn(0, '03:00');
 
-// Las cuotas se vencen solas: cada madrugada (hora de Colombia) se recalcula el puntaje de los clientes.
-Schedule::command('clients:score')->dailyAt('02:30')->timezone('America/Bogota');
+// Las cuotas se vencen solas: cada madrugada se recalcula el puntaje de los clientes. A las 09:30 UTC ya empezó el día
+// en todos los países, de Tijuana (1:30 a. m.) a Brasil.
+Schedule::command('clients:score')->dailyAt('09:30');

@@ -4,6 +4,7 @@ namespace App\Http\Modules\Clients\Repositories;
 
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Clients\Models\Client;
+use App\Support\Country;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,10 +23,14 @@ class ClientRepository extends BaseRepository
             ->when($score, fn ($query) => $score === 'new' ? $query->whereNull('pay_score') : $query->where('pay_score', $score))
             ->when($search, function ($query) use ($search) {
                 $digits = preg_replace('/\D/', '', $search);
-                $query->where(function ($inner) use ($search, $digits) {
+                $document = Country::current()->cleanDocument($search);
+                $query->where(function ($inner) use ($search, $digits, $document) {
                     $inner->where('name', 'ilike', "%{$search}%");
+                    if ($document !== '') {
+                        $inner->orWhere('document_number', 'like', "%{$document}%");
+                    }
                     if ($digits !== '') {
-                        $inner->orWhere('document_number', 'like', "%{$digits}%")->orWhere('phone', 'like', "%{$digits}%");
+                        $inner->orWhere('phone', 'like', "%{$digits}%");
                     }
                 });
             })

@@ -14,4 +14,10 @@ class HolidayController extends BaseController
     {
         return $this->response($this->getHolidaysService->execute($year));
     }
+
+    /** Público: los usa la página (calculadora y tarjeta), para que muestre los mismos festivos de la app. */
+    public function getByCountry(string $country, int $year): JsonResponse
+    {
+        return $this->response($this->getHolidaysService->execute($year, $country));
+    }
 }

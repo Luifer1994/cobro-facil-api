@@ -24,8 +24,13 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'document_number',
         'email',
         'phone',
+        'country',
+        'currency',
+        'timezone',
         'is_active',
     ];
+
+    protected $attributes = ['country' => 'CO', 'currency' => 'COP', 'timezone' => 'America/Bogota'];
 
     protected $casts = [
         'is_active' => 'boolean',
@@ -33,7 +38,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'document_type', 'document_number', 'email', 'phone', 'is_active'];
+        return ['id', 'name', 'slug', 'document_type', 'document_number', 'email', 'phone', 'country', 'currency', 'timezone', 'is_active'];
     }
 
     public function userLogins(): HasMany
@@ -47,6 +52,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'id' => $this->getTenantKey(),
             'name' => $this->name,
             'slug' => $this->slug,
+            'country' => $this->country,
+            'currency' => $this->currency,
+            'timezone' => $this->timezone,
             'is_active' => (bool) $this->is_active,
         ];
     }
@@ -57,7 +65,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         if ($event === 'created') {
             return ['category' => 'config', 'action' => 'tenant.created', 'summary' => "registró el negocio {$this->name}", 'detail' => implode(' · ', array_filter([$this->document_number, $this->email]))];
         }
-        $changes = AuditTrail::diff($this, ['name' => 'Nombre', 'document_number' => 'Documento', 'email' => 'Correo', 'phone' => 'Teléfono', 'is_active' => 'Activo'], [
+        $changes = AuditTrail::diff($this, ['name' => 'Nombre', 'document_number' => 'Documento', 'email' => 'Correo', 'phone' => 'Teléfono', 'country' => 'País', 'currency' => 'Moneda', 'timezone' => 'Zona horaria', 'is_active' => 'Activo'], [
             'is_active' => fn ($value) => AuditTrail::yesNo($value),
         ]);
 

@@ -14,7 +14,7 @@ class SaveExpenseCategoryRequest extends BaseFormRequest
         return [
             'name' => ['required', 'string', 'max:60'],
             'icon' => ['required', Rule::in(ExpenseCategory::ICONS)],
-            'daily_cap' => ['nullable', 'integer', 'min:0', 'max:99999999'],
+            'daily_cap' => ['nullable', 'integer', 'min:0', 'max:999999999'],
             'requires_photo' => ['required', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];

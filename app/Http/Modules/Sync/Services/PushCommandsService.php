@@ -143,7 +143,7 @@ class PushCommandsService extends BaseService
 
             return $count.' '.($count === 1 ? $one : $many);
         })->values()->all();
-        $times = collect($commands)->pluck('recorded_at')->filter()->map(fn ($at) => CarbonImmutable::parse($at)->setTimezone(BusinessDate::TIMEZONE))->sort()->values();
+        $times = collect($commands)->pluck('recorded_at')->filter()->map(fn ($at) => CarbonImmutable::parse($at)->setTimezone(BusinessDate::timezone()))->sort()->values();
         $format = fn (CarbonImmutable $at) => $at->format('j/m g:i').' '.($at->format('a') === 'am' ? 'a. m.' : 'p. m.');
         $range = $times->isEmpty() ? null : ($times->count() === 1 ? 'hecho el '.$format($times->first()) : 'hechos entre el '.$format($times->first()).' y el '.$format($times->last()));
         $total = count($commands);

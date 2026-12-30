@@ -4,6 +4,7 @@ namespace App\Http\Modules\Users\Requests;
 
 use App\Http\Bases\BaseFormRequest;
 use App\Http\Modules\Users\Models\User;
+use App\Support\Country;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,8 +21,8 @@ class CreateUserRequest extends BaseFormRequest
         $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => [$inTenant ? 'nullable' : 'required', 'email', 'max:160', Rule::unique(User::class, 'email')->ignore($id)],
-            'phone' => [$inTenant ? 'required' : 'nullable', 'digits:10', Rule::unique(User::class, 'phone')->ignore($id)],
-            'document_number' => ['nullable', 'regex:/^\d{5,10}$/'],
+            'phone' => [$inTenant ? 'required' : 'nullable', Country::current()->phoneRule(), Rule::unique(User::class, 'phone')->ignore($id)],
+            'document_number' => ['nullable', 'max:20', Country::current()->documentRule()],
             'password' => [$id ? 'nullable' : 'required', 'string', 'min:8'],
             'role_id' => ['required', 'integer', 'exists:roles,id'],
             'is_active' => ['nullable', 'boolean'],
@@ -47,7 +48,7 @@ class CreateUserRequest extends BaseFormRequest
             'name' => 'nombre',
             'email' => 'correo',
             'phone' => 'celular',
-            'document_number' => 'cédula',
+            'document_number' => Country::current()->documentName(),
             'password' => 'contraseña',
             'role_id' => 'rol',
             'route_ids' => 'rutas',
@@ -60,7 +61,7 @@ class CreateUserRequest extends BaseFormRequest
         return [
             'phone.unique' => 'Ya hay un usuario con ese celular.',
             'email.unique' => 'Ya hay un usuario con ese correo.',
-            'document_number.regex' => 'La cédula lleva solo números (entre 5 y 10).',
+            'document_number.regex' => Country::current()->documentMessage(),
         ];
     }
 }

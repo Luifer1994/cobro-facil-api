@@ -6,6 +6,7 @@ use App\Http\Bases\BaseService;
 use App\Http\Modules\Tenants\Repositories\TenantRepository;
 use App\Http\Modules\Tenants\Repositories\TenantUserLoginRepository;
 use App\Http\Modules\Users\Repositories\UserRepository;
+use App\Support\Country;
 use App\Support\Result;
 use Illuminate\Support\Str;
 
@@ -23,6 +24,7 @@ class CreateTenantService extends BaseService
     {
         $slug = $this->uniqueSlug(Str::slug($data['slug'] ?? $data['name']));
         $started = false;
+        $country = Country::of($data['country'] ?? null, $data['currency'] ?? null);
 
         try {
             $tenant = $this->tenantRepository->create([
@@ -32,6 +34,9 @@ class CreateTenantService extends BaseService
                 'document_number' => $data['document_number'] ?? null,
                 'email' => mb_strtolower($data['email']),
                 'phone' => $data['phone'] ?? null,
+                'country' => $country->code,
+                'currency' => $country->currency,
+                'timezone' => $data['timezone'] ?? $country->timezones()[0],
                 'is_active' => true,
             ]);
 

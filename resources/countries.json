@@ -1,0 +1,1310 @@
+{
+ "currencies": {
+  "COP": {
+   "name": "pesos colombianos",
+   "symbol": "$",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    100,
+    500,
+    1000
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 100000
+  },
+  "ARS": {
+   "name": "pesos argentinos",
+   "symbol": "$",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    100,
+    500,
+    1000
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 100000
+  },
+  "BOB": {
+   "name": "bolivianos",
+   "symbol": "Bs",
+   "decimals": 2,
+   "locale": "es-CO",
+   "roundings": [
+    10,
+    50,
+    100
+   ],
+   "rounding": 50,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 50000
+  },
+  "BRL": {
+   "name": "reales",
+   "symbol": "R$",
+   "decimals": 2,
+   "locale": "es-CO",
+   "roundings": [
+    5,
+    50,
+    100
+   ],
+   "rounding": 50,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 50000
+  },
+  "CLP": {
+   "name": "pesos chilenos",
+   "symbol": "$",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    10,
+    100,
+    500
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 100000
+  },
+  "CRC": {
+   "name": "colones",
+   "symbol": "₡",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    5,
+    25,
+    100
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 50000
+  },
+  "DOP": {
+   "name": "pesos dominicanos",
+   "symbol": "RD$",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    100,
+    500,
+    1000
+   ],
+   "rounding": 500,
+   "min_amount": 100,
+   "min_loan": 5000,
+   "sample": 500000
+  },
+  "GTQ": {
+   "name": "quetzales",
+   "symbol": "Q",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    25,
+    50,
+    100
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 1000,
+   "sample": 100000
+  },
+  "HNL": {
+   "name": "lempiras",
+   "symbol": "L",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    50,
+    100,
+    500
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 2000,
+   "sample": 200000
+  },
+  "MXN": {
+   "name": "pesos mexicanos",
+   "symbol": "$",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    50,
+    100,
+    500
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 2000,
+   "sample": 200000
+  },
+  "NIO": {
+   "name": "córdobas",
+   "symbol": "C$",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    50,
+    100,
+    500
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 5000,
+   "sample": 400000
+  },
+  "PEN": {
+   "name": "soles",
+   "symbol": "S/",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    10,
+    50,
+    100
+   ],
+   "rounding": 10,
+   "min_amount": 100,
+   "min_loan": 500,
+   "sample": 50000
+  },
+  "PYG": {
+   "name": "guaraníes",
+   "symbol": "₲",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    100,
+    500,
+    1000
+   ],
+   "rounding": 500,
+   "min_amount": 500,
+   "min_loan": 5000,
+   "sample": 500000
+  },
+  "USD": {
+   "name": "dólares",
+   "symbol": "$",
+   "decimals": 2,
+   "locale": "es-MX",
+   "roundings": [
+    5,
+    25,
+    100
+   ],
+   "rounding": 5,
+   "min_amount": 10,
+   "min_loan": 100,
+   "sample": 10000
+  },
+  "UYU": {
+   "name": "pesos uruguayos",
+   "symbol": "$",
+   "decimals": 0,
+   "locale": "es-CO",
+   "roundings": [
+    1,
+    5,
+    10
+   ],
+   "rounding": 1,
+   "min_amount": 1,
+   "min_loan": 50,
+   "sample": 5000
+  },
+  "VES": {
+   "name": "bolívares",
+   "symbol": "Bs",
+   "decimals": 2,
+   "locale": "es-CO",
+   "roundings": [
+    50,
+    100,
+    500
+   ],
+   "rounding": 100,
+   "min_amount": 100,
+   "min_loan": 2000,
+   "sample": 300000
+  }
+ },
+ "countries": {
+  "CO": {
+   "name": "Colombia",
+   "dial": "57",
+   "mobile": "",
+   "phone": [
+    10
+   ],
+   "group": [
+    3,
+    3,
+    4
+   ],
+   "phone_example": "3004567890",
+   "timezones": [
+    {
+     "id": "America/Bogota",
+     "name": "Bogotá"
+    }
+   ],
+   "currencies": [
+    "COP"
+   ],
+   "wallet": "Nequi", "holiday": "festivo",
+   "document": {
+    "name": "cédula",
+    "short": "CC",
+    "gender": "f",
+    "pattern": "^\\d{5,10}$",
+    "rule": "solo números (entre 5 y 10)",
+    "example": "1083456789",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "NIT",
+     "label": "NIT",
+     "pattern": "^\\d{6,10}-\\d$",
+     "rule": "su dígito de verificación, así: 900123456-7",
+     "example": "900123456-7",
+     "numeric": false
+    },
+    {
+     "type": "CC",
+     "label": "Cédula (CC)",
+     "pattern": "^\\d{5,10}$",
+     "rule": "solo números (entre 5 y 10)",
+     "example": "1083456789",
+     "numeric": true
+    },
+    {
+     "type": "CE",
+     "label": "Cédula de extranjería (CE)",
+     "pattern": "^[A-Z0-9]{3,15}$",
+     "rule": "letras y números (de 3 a 15)",
+     "example": "AB123456",
+     "numeric": false
+    }
+   ]
+  },
+  "AR": {
+   "name": "Argentina",
+   "dial": "54",
+   "mobile": "9",
+   "phone": [
+    10
+   ],
+   "group": [
+    2,
+    4,
+    4
+   ],
+   "phone_example": "1123456789",
+   "timezones": [
+    {
+     "id": "America/Argentina/Buenos_Aires",
+     "name": "Buenos Aires"
+    }
+   ],
+   "currencies": [
+    "ARS"
+   ],
+   "wallet": "Mercado Pago", "holiday": "feriado",
+   "document": {
+    "name": "DNI",
+    "short": "DNI",
+    "gender": "m",
+    "pattern": "^\\d{7,8}$",
+    "rule": "7 u 8 números",
+    "example": "30123456",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "CUIT",
+     "label": "CUIT",
+     "pattern": "^\\d{11}$",
+     "rule": "11 números",
+     "example": "20301234567",
+     "numeric": true,
+     "format": [
+      "^(\\d{2})(\\d{8})(\\d)$",
+      "$1-$2-$3"
+     ]
+    },
+    {
+     "type": "DNI",
+     "label": "DNI",
+     "pattern": "^\\d{7,8}$",
+     "rule": "7 u 8 números",
+     "example": "30123456",
+     "numeric": true
+    }
+   ]
+  },
+  "BO": {
+   "name": "Bolivia",
+   "dial": "591",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "71234567",
+   "timezones": [
+    {
+     "id": "America/La_Paz",
+     "name": "La Paz"
+    }
+   ],
+   "currencies": [
+    "BOB"
+   ],
+   "wallet": "Tigo Money", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "CI",
+    "gender": "f",
+    "pattern": "^\\d{5,8}[0-9A-Z]{0,4}$",
+    "rule": "entre 5 y 8 números, con su complemento si lo tiene",
+    "example": "1234567",
+    "numeric": false
+   },
+   "business": [
+    {
+     "type": "NIT",
+     "label": "NIT",
+     "pattern": "^\\d{6,13}$",
+     "rule": "solo números (de 6 a 13)",
+     "example": "1234567012",
+     "numeric": true
+    },
+    {
+     "type": "CI",
+     "label": "Cédula (CI)",
+     "pattern": "^\\d{5,8}[0-9A-Z]{0,4}$",
+     "rule": "entre 5 y 8 números, con su complemento si lo tiene",
+     "example": "1234567",
+     "numeric": false
+    }
+   ]
+  },
+  "BR": {
+   "name": "Brasil",
+   "dial": "55",
+   "mobile": "",
+   "phone": [
+    10,
+    11
+   ],
+   "group": [
+    2,
+    5,
+    4
+   ],
+   "phone_example": "11987654321",
+   "timezones": [
+    {
+     "id": "America/Sao_Paulo",
+     "name": "São Paulo y Brasilia"
+    },
+    {
+     "id": "America/Manaus",
+     "name": "Manaos"
+    },
+    {
+     "id": "America/Cuiaba",
+     "name": "Cuiabá"
+    },
+    {
+     "id": "America/Rio_Branco",
+     "name": "Rio Branco"
+    },
+    {
+     "id": "America/Noronha",
+     "name": "Fernando de Noronha"
+    }
+   ],
+   "currencies": [
+    "BRL"
+   ],
+   "wallet": "Pix", "holiday": "feriado",
+   "document": {
+    "name": "CPF",
+    "short": "CPF",
+    "gender": "m",
+    "pattern": "^\\d{11}$",
+    "rule": "11 números",
+    "example": "12345678909",
+    "numeric": true,
+    "format": [
+     "^(\\d{3})(\\d{3})(\\d{3})(\\d{2})$",
+     "$1.$2.$3-$4"
+    ]
+   },
+   "business": [
+    {
+     "type": "CNPJ",
+     "label": "CNPJ",
+     "pattern": "^[0-9A-Z]{12}\\d{2}$",
+     "rule": "14 caracteres",
+     "example": "12345678000195",
+     "numeric": false,
+     "format": [
+      "^(.{2})(.{3})(.{3})(.{4})(\\d{2})$",
+      "$1.$2.$3/$4-$5"
+     ]
+    },
+    {
+     "type": "CPF",
+     "label": "CPF",
+     "pattern": "^\\d{11}$",
+     "rule": "11 números",
+     "example": "12345678909",
+     "numeric": true,
+     "format": [
+      "^(\\d{3})(\\d{3})(\\d{3})(\\d{2})$",
+      "$1.$2.$3-$4"
+     ]
+    }
+   ]
+  },
+  "CL": {
+   "name": "Chile",
+   "dial": "56",
+   "mobile": "",
+   "phone": [
+    9
+   ],
+   "group": [
+    1,
+    4,
+    4
+   ],
+   "phone_example": "912345678",
+   "timezones": [
+    {
+     "id": "America/Santiago",
+     "name": "Santiago"
+    },
+    {
+     "id": "America/Punta_Arenas",
+     "name": "Magallanes"
+    },
+    {
+     "id": "Pacific/Easter",
+     "name": "Isla de Pascua"
+    }
+   ],
+   "currencies": [
+    "CLP"
+   ],
+   "wallet": "Mercado Pago", "holiday": "feriado",
+   "document": {
+    "name": "RUT",
+    "short": "RUT",
+    "gender": "m",
+    "pattern": "^\\d{6,8}[0-9K]$",
+    "rule": "números y su dígito verificador",
+    "example": "123456785",
+    "numeric": false,
+    "format": [
+     "^(\\d+)([\\dK])$",
+     "$1-$2"
+    ]
+   },
+   "business": [
+    {
+     "type": "RUT",
+     "label": "RUT",
+     "pattern": "^\\d{6,8}[0-9K]$",
+     "rule": "números y su dígito verificador",
+     "example": "761234567",
+     "numeric": false,
+     "format": [
+      "^(\\d+)([\\dK])$",
+      "$1-$2"
+     ]
+    }
+   ]
+  },
+  "CR": {
+   "name": "Costa Rica",
+   "dial": "506",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "81234567",
+   "timezones": [
+    {
+     "id": "America/Costa_Rica",
+     "name": "San José"
+    }
+   ],
+   "currencies": [
+    "CRC"
+   ],
+   "wallet": "SINPE Móvil", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "cédula",
+    "gender": "f",
+    "pattern": "^\\d{9,12}$",
+    "rule": "entre 9 y 12 números",
+    "example": "112345678",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "CJ",
+     "label": "Cédula jurídica",
+     "pattern": "^\\d{10}$",
+     "rule": "10 números",
+     "example": "3101123456",
+     "numeric": true
+    },
+    {
+     "type": "CF",
+     "label": "Cédula física",
+     "pattern": "^\\d{9}$",
+     "rule": "9 números",
+     "example": "112345678",
+     "numeric": true
+    },
+    {
+     "type": "DIMEX",
+     "label": "DIMEX",
+     "pattern": "^\\d{11,12}$",
+     "rule": "11 o 12 números",
+     "example": "155812345678",
+     "numeric": true
+    }
+   ]
+  },
+  "EC": {
+   "name": "Ecuador",
+   "dial": "593",
+   "mobile": "",
+   "phone": [
+    9
+   ],
+   "group": [
+    2,
+    3,
+    4
+   ],
+   "phone_example": "991234567",
+   "timezones": [
+    {
+     "id": "America/Guayaquil",
+     "name": "Quito y Guayaquil"
+    },
+    {
+     "id": "Pacific/Galapagos",
+     "name": "Galápagos"
+    }
+   ],
+   "currencies": [
+    "USD"
+   ],
+   "wallet": "Deuna", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "CI",
+    "gender": "f",
+    "pattern": "^\\d{10}$",
+    "rule": "10 números",
+    "example": "1712345678",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "RUC",
+     "label": "RUC",
+     "pattern": "^\\d{13}$",
+     "rule": "13 números",
+     "example": "1712345678001",
+     "numeric": true
+    },
+    {
+     "type": "CI",
+     "label": "Cédula (CI)",
+     "pattern": "^\\d{10}$",
+     "rule": "10 números",
+     "example": "1712345678",
+     "numeric": true
+    }
+   ]
+  },
+  "SV": {
+   "name": "El Salvador",
+   "dial": "503",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "71234567",
+   "timezones": [
+    {
+     "id": "America/El_Salvador",
+     "name": "San Salvador"
+    }
+   ],
+   "currencies": [
+    "USD"
+   ],
+   "wallet": "Tigo Money", "holiday": "feriado",
+   "document": {
+    "name": "DUI",
+    "short": "DUI",
+    "gender": "m",
+    "pattern": "^\\d{9}$",
+    "rule": "9 números",
+    "example": "012345678",
+    "numeric": true,
+    "format": [
+     "^(\\d{8})(\\d)$",
+     "$1-$2"
+    ]
+   },
+   "business": [
+    {
+     "type": "NIT",
+     "label": "NIT",
+     "pattern": "^(\\d{9}|\\d{14})$",
+     "rule": "14 números, o los 9 del DUI",
+     "example": "06140101901012",
+     "numeric": true
+    },
+    {
+     "type": "DUI",
+     "label": "DUI",
+     "pattern": "^\\d{9}$",
+     "rule": "9 números",
+     "example": "012345678",
+     "numeric": true,
+     "format": [
+      "^(\\d{8})(\\d)$",
+      "$1-$2"
+     ]
+    }
+   ]
+  },
+  "GT": {
+   "name": "Guatemala",
+   "dial": "502",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "51234567",
+   "timezones": [
+    {
+     "id": "America/Guatemala",
+     "name": "Ciudad de Guatemala"
+    }
+   ],
+   "currencies": [
+    "GTQ"
+   ],
+   "wallet": "Tigo Money", "holiday": "feriado",
+   "document": {
+    "name": "DPI",
+    "short": "DPI",
+    "gender": "m",
+    "pattern": "^\\d{13}$",
+    "rule": "13 números",
+    "example": "1234567890101",
+    "numeric": true,
+    "format": [
+     "^(\\d{4})(\\d{5})(\\d{4})$",
+     "$1 $2 $3"
+    ]
+   },
+   "business": [
+    {
+     "type": "NIT",
+     "label": "NIT",
+     "pattern": "^\\d{2,12}[0-9K]$",
+     "rule": "números y su verificador",
+     "example": "12345678",
+     "numeric": false,
+     "format": [
+      "^(\\d+)([\\dK])$",
+      "$1-$2"
+     ]
+    },
+    {
+     "type": "DPI",
+     "label": "DPI",
+     "pattern": "^\\d{13}$",
+     "rule": "13 números",
+     "example": "1234567890101",
+     "numeric": true,
+     "format": [
+      "^(\\d{4})(\\d{5})(\\d{4})$",
+      "$1 $2 $3"
+     ]
+    }
+   ]
+  },
+  "HN": {
+   "name": "Honduras",
+   "dial": "504",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "91234567",
+   "timezones": [
+    {
+     "id": "America/Tegucigalpa",
+     "name": "Tegucigalpa"
+    }
+   ],
+   "currencies": [
+    "HNL"
+   ],
+   "wallet": "Tigo Money", "holiday": "feriado",
+   "document": {
+    "name": "DNI",
+    "short": "DNI",
+    "gender": "m",
+    "pattern": "^\\d{13}$",
+    "rule": "13 números",
+    "example": "0801199012345",
+    "numeric": true,
+    "format": [
+     "^(\\d{4})(\\d{4})(\\d{5})$",
+     "$1-$2-$3"
+    ]
+   },
+   "business": [
+    {
+     "type": "RTN",
+     "label": "RTN",
+     "pattern": "^\\d{14}$",
+     "rule": "14 números",
+     "example": "08011990123456",
+     "numeric": true
+    },
+    {
+     "type": "DNI",
+     "label": "DNI",
+     "pattern": "^\\d{13}$",
+     "rule": "13 números",
+     "example": "0801199012345",
+     "numeric": true,
+     "format": [
+      "^(\\d{4})(\\d{4})(\\d{5})$",
+      "$1-$2-$3"
+     ]
+    }
+   ]
+  },
+  "MX": {
+   "name": "México",
+   "dial": "52",
+   "mobile": "",
+   "phone": [
+    10
+   ],
+   "group": [
+    2,
+    4,
+    4
+   ],
+   "phone_example": "5512345678",
+   "timezones": [
+    {
+     "id": "America/Mexico_City",
+     "name": "Ciudad de México y centro"
+    },
+    {
+     "id": "America/Cancun",
+     "name": "Quintana Roo"
+    },
+    {
+     "id": "America/Mazatlan",
+     "name": "Sinaloa, Nayarit y Baja California Sur"
+    },
+    {
+     "id": "America/Hermosillo",
+     "name": "Sonora"
+    },
+    {
+     "id": "America/Chihuahua",
+     "name": "Chihuahua"
+    },
+    {
+     "id": "America/Tijuana",
+     "name": "Baja California"
+    }
+   ],
+   "currencies": [
+    "MXN"
+   ],
+   "wallet": "Mercado Pago", "holiday": "día festivo",
+   "document": {
+    "name": "INE o CURP",
+    "short": "ID",
+    "gender": "m",
+    "pattern": "^[A-Z0-9]{8,18}$",
+    "rule": "entre 8 y 18 letras y números",
+    "example": "GOMC900101HDFRRS09",
+    "numeric": false
+   },
+   "business": [
+    {
+     "type": "RFC",
+     "label": "RFC",
+     "pattern": "^[A-ZÑ&]{3,4}\\d{6}[A-Z0-9]{3}$",
+     "rule": "12 o 13 letras y números",
+     "example": "GOMC900101AB1",
+     "numeric": false
+    },
+    {
+     "type": "CURP",
+     "label": "CURP",
+     "pattern": "^[A-Z]{4}\\d{6}[A-Z0-9]{8}$",
+     "rule": "18 letras y números",
+     "example": "GOMC900101HDFRRS09",
+     "numeric": false
+    }
+   ]
+  },
+  "NI": {
+   "name": "Nicaragua",
+   "dial": "505",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "81234567",
+   "timezones": [
+    {
+     "id": "America/Managua",
+     "name": "Managua"
+    }
+   ],
+   "currencies": [
+    "NIO"
+   ],
+   "wallet": "Billetera Móvil", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "cédula",
+    "gender": "f",
+    "pattern": "^\\d{13}[A-Z]$",
+    "rule": "13 números y una letra",
+    "example": "0011201900001A",
+    "numeric": false,
+    "format": [
+     "^(\\d{3})(\\d{6})(\\d{4})([A-Z])$",
+     "$1-$2-$3$4"
+    ]
+   },
+   "business": [
+    {
+     "type": "RUC",
+     "label": "RUC",
+     "pattern": "^[A-Z0-9]\\d{12}[A-Z0-9]$",
+     "rule": "14 caracteres",
+     "example": "J0310000000001",
+     "numeric": false
+    },
+    {
+     "type": "CI",
+     "label": "Cédula",
+     "pattern": "^\\d{13}[A-Z]$",
+     "rule": "13 números y una letra",
+     "example": "0011201900001A",
+     "numeric": false,
+     "format": [
+      "^(\\d{3})(\\d{6})(\\d{4})([A-Z])$",
+      "$1-$2-$3$4"
+     ]
+    }
+   ]
+  },
+  "PA": {
+   "name": "Panamá",
+   "dial": "507",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    4,
+    4
+   ],
+   "phone_example": "61234567",
+   "timezones": [
+    {
+     "id": "America/Panama",
+     "name": "Ciudad de Panamá"
+    }
+   ],
+   "currencies": [
+    "USD"
+   ],
+   "wallet": "Yappy", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "cédula",
+    "gender": "f",
+    "pattern": "^[0-9A-Z]{1,4}(-[0-9A-Z]{1,4})?-\\d{1,5}-\\d{1,6}$",
+    "rule": "sus guiones, así: 8-123-4567",
+    "example": "8-123-4567",
+    "numeric": false,
+    "dash": true
+   },
+   "business": [
+    {
+     "type": "RUC",
+     "label": "RUC",
+     "pattern": "^[0-9A-Z][0-9A-Z-]{4,19}$",
+     "rule": "números, letras y guiones",
+     "example": "155612345-2-2016",
+     "numeric": false,
+     "dash": true
+    },
+    {
+     "type": "CI",
+     "label": "Cédula",
+     "pattern": "^[0-9A-Z]{1,4}(-[0-9A-Z]{1,4})?-\\d{1,5}-\\d{1,6}$",
+     "rule": "sus guiones, así: 8-123-4567",
+     "example": "8-123-4567",
+     "numeric": false,
+     "dash": true
+    }
+   ]
+  },
+  "PY": {
+   "name": "Paraguay",
+   "dial": "595",
+   "mobile": "",
+   "phone": [
+    9
+   ],
+   "group": [
+    3,
+    3,
+    3
+   ],
+   "phone_example": "981123456",
+   "timezones": [
+    {
+     "id": "America/Asuncion",
+     "name": "Asunción"
+    }
+   ],
+   "currencies": [
+    "PYG"
+   ],
+   "wallet": "Tigo Money", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "CI",
+    "gender": "f",
+    "pattern": "^\\d{5,8}$",
+    "rule": "solo números (entre 5 y 8)",
+    "example": "4123456",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "RUC",
+     "label": "RUC",
+     "pattern": "^\\d{5,9}$",
+     "rule": "números y su dígito verificador",
+     "example": "800123456",
+     "numeric": true,
+     "format": [
+      "^(\\d+)(\\d)$",
+      "$1-$2"
+     ]
+    },
+    {
+     "type": "CI",
+     "label": "Cédula (CI)",
+     "pattern": "^\\d{5,8}$",
+     "rule": "solo números (entre 5 y 8)",
+     "example": "4123456",
+     "numeric": true
+    }
+   ]
+  },
+  "PE": {
+   "name": "Perú",
+   "dial": "51",
+   "mobile": "",
+   "phone": [
+    9
+   ],
+   "group": [
+    3,
+    3,
+    3
+   ],
+   "phone_example": "912345678",
+   "timezones": [
+    {
+     "id": "America/Lima",
+     "name": "Lima"
+    }
+   ],
+   "currencies": [
+    "PEN"
+   ],
+   "wallet": "Yape", "holiday": "feriado",
+   "document": {
+    "name": "DNI",
+    "short": "DNI",
+    "gender": "m",
+    "pattern": "^([0-9]{8}|[0-9A-Z]{9,12})$",
+    "rule": "8 números (o el carné de extranjería)",
+    "example": "45678912",
+    "numeric": false
+   },
+   "business": [
+    {
+     "type": "RUC",
+     "label": "RUC",
+     "pattern": "^\\d{11}$",
+     "rule": "11 números",
+     "example": "20123456789",
+     "numeric": true
+    },
+    {
+     "type": "DNI",
+     "label": "DNI",
+     "pattern": "^\\d{8}$",
+     "rule": "8 números",
+     "example": "45678912",
+     "numeric": true
+    },
+    {
+     "type": "CE",
+     "label": "Carné de extranjería",
+     "pattern": "^[0-9A-Z]{9,12}$",
+     "rule": "entre 9 y 12 números y letras",
+     "example": "001234567",
+     "numeric": false
+    }
+   ]
+  },
+  "DO": {
+   "name": "República Dominicana",
+   "dial": "1",
+   "mobile": "",
+   "phone": [
+    10
+   ],
+   "group": [
+    3,
+    3,
+    4
+   ],
+   "phone_example": "8091234567",
+   "timezones": [
+    {
+     "id": "America/Santo_Domingo",
+     "name": "Santo Domingo"
+    }
+   ],
+   "currencies": [
+    "DOP"
+   ],
+   "wallet": "tPago", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "cédula",
+    "gender": "f",
+    "pattern": "^\\d{11}$",
+    "rule": "11 números",
+    "example": "00112345678",
+    "numeric": true,
+    "format": [
+     "^(\\d{3})(\\d{7})(\\d)$",
+     "$1-$2-$3"
+    ]
+   },
+   "business": [
+    {
+     "type": "RNC",
+     "label": "RNC",
+     "pattern": "^\\d{9}$",
+     "rule": "9 números",
+     "example": "131123456",
+     "numeric": true
+    },
+    {
+     "type": "CI",
+     "label": "Cédula",
+     "pattern": "^\\d{11}$",
+     "rule": "11 números",
+     "example": "00112345678",
+     "numeric": true,
+     "format": [
+      "^(\\d{3})(\\d{7})(\\d)$",
+      "$1-$2-$3"
+     ]
+    }
+   ]
+  },
+  "UY": {
+   "name": "Uruguay",
+   "dial": "598",
+   "mobile": "",
+   "phone": [
+    8
+   ],
+   "group": [
+    2,
+    3,
+    3
+   ],
+   "phone_example": "94123456",
+   "timezones": [
+    {
+     "id": "America/Montevideo",
+     "name": "Montevideo"
+    }
+   ],
+   "currencies": [
+    "UYU"
+   ],
+   "wallet": "Prex", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "CI",
+    "gender": "f",
+    "pattern": "^\\d{7,8}$",
+    "rule": "7 u 8 números",
+    "example": "12345678",
+    "numeric": true,
+    "format": [
+     "^(\\d+)(\\d)$",
+     "$1-$2"
+    ]
+   },
+   "business": [
+    {
+     "type": "RUT",
+     "label": "RUT",
+     "pattern": "^\\d{12}$",
+     "rule": "12 números",
+     "example": "211234560018",
+     "numeric": true
+    },
+    {
+     "type": "CI",
+     "label": "Cédula (CI)",
+     "pattern": "^\\d{7,8}$",
+     "rule": "7 u 8 números",
+     "example": "12345678",
+     "numeric": true,
+     "format": [
+      "^(\\d+)(\\d)$",
+      "$1-$2"
+     ]
+    }
+   ]
+  },
+  "VE": {
+   "name": "Venezuela",
+   "dial": "58",
+   "mobile": "",
+   "phone": [
+    10
+   ],
+   "group": [
+    3,
+    3,
+    4
+   ],
+   "phone_example": "4121234567",
+   "timezones": [
+    {
+     "id": "America/Caracas",
+     "name": "Caracas"
+    }
+   ],
+   "currencies": [
+    "USD",
+    "VES"
+   ],
+   "wallet": "Pago Móvil", "holiday": "feriado",
+   "document": {
+    "name": "cédula",
+    "short": "CI",
+    "gender": "f",
+    "pattern": "^\\d{5,9}$",
+    "rule": "solo números (entre 5 y 9)",
+    "example": "12345678",
+    "numeric": true
+   },
+   "business": [
+    {
+     "type": "RIF",
+     "label": "RIF",
+     "pattern": "^[VEJGPC]\\d{8,9}$",
+     "rule": "una letra y 9 números",
+     "example": "J123456789",
+     "numeric": false,
+     "format": [
+      "^([A-Z])(\\d+)(\\d)$",
+      "$1-$2-$3"
+     ]
+    },
+    {
+     "type": "CI",
+     "label": "Cédula (CI)",
+     "pattern": "^\\d{5,9}$",
+     "rule": "solo números (entre 5 y 9)",
+     "example": "12345678",
+     "numeric": true
+    }
+   ]
+  }
+ }
+}

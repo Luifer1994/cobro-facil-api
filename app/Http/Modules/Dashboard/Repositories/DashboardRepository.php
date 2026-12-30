@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Las cifras del panel, en SQL y sobre las rutas que ve el usuario. Las fechas de `recorded_at` están en UTC: el día se
- * arma en hora de Colombia (BusinessDate). Ninguna consulta recorre créditos uno por uno.
+ * arma en la hora del negocio (BusinessDate). Ninguna consulta recorre créditos uno por uno.
  */
 class DashboardRepository extends BaseRepository
 {
@@ -23,7 +23,7 @@ class DashboardRepository extends BaseRepository
 
     private function localDay(string $column): string
     {
-        return "date(({$column} at time zone 'UTC') at time zone '".BusinessDate::TIMEZONE."')";
+        return "date(({$column} at time zone 'UTC') at time zone '".BusinessDate::timezone()."')";
     }
 
     /** Cobrado por día: [Y-m-d => monto]. */

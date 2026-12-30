@@ -3,32 +3,24 @@
 namespace App\Support;
 
 /**
- * Documentos de un negocio en Colombia y el formato con que se guardan:
- * NIT con dígito de verificación (900123456-7), cédula solo dígitos, CE en mayúsculas.
+ * Documento de un negocio según su país (NIT o cédula en Colombia, RUC en Perú o Ecuador, RFC en México…) y el formato con
+ * que se guarda: sin puntos ni espacios, en mayúsculas. Los tipos y sus reglas están en resources/countries.json.
  */
 class DocumentNumber
 {
-    public const TYPES = ['NIT', 'CC', 'CE'];
-
-    private const PATTERNS = [
-        'NIT' => '/^\d{6,10}-\d$/',
-        'CC' => '/^\d{5,10}$/',
-        'CE' => '/^[A-Z0-9]{3,15}$/',
-    ];
-
-    private const MESSAGES = [
-        'NIT' => 'El NIT va con su dígito de verificación, así: 900123456-7.',
-        'CC' => 'La cédula lleva solo números (entre 5 y 10).',
-        'CE' => 'La cédula de extranjería lleva letras y números (de 3 a 15).',
-    ];
-
-    /** Regla de validación que depende del tipo elegido en el mismo request. */
-    public static function rule(?string $type): \Closure
+    /** @return string[] */
+    public static function types(Country $country): array
     {
-        return function (string $attribute, mixed $value, \Closure $fail) use ($type) {
-            $pattern = self::PATTERNS[$type] ?? null;
-            if ($pattern && ! preg_match($pattern, (string) $value)) {
-                $fail(self::MESSAGES[$type]);
+        return array_keys($country->businessDocuments());
+    }
+
+    /** Regla de validación que depende del país y del tipo elegidos en el mismo request. */
+    public static function rule(Country $country, ?string $type): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($country, $type) {
+            $document = $country->businessDocuments()[$type] ?? null;
+            if ($document && ! preg_match('/'.$document['pattern'].'/u', (string) $value)) {
+                $fail("{$document['label']}: lleva {$document['rule']}.");
             }
         };
     }

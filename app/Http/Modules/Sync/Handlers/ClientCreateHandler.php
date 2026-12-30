@@ -8,6 +8,7 @@ use App\Http\Modules\Clients\Resources\ClientResource;
 use App\Http\Modules\Clients\Services\CreateClientService;
 use App\Http\Modules\Sync\Repositories\SyncChangeRepository;
 use App\Http\Modules\Sync\Support\ClientAliases;
+use App\Support\Country;
 use App\Support\Result;
 
 /**
@@ -46,10 +47,10 @@ class ClientCreateHandler extends CommandHandler
             return null;
         }
         if (! $this->aliases->samePerson($owner, $command['payload'] ?? [])) {
-            return Result::failure(error: "Esa cédula ya es de {$owner->name}. Si es la misma persona, corrige el nombre en su ficha y reintenta; si no, revisa la cédula.", code: 409);
+            return Result::failure(error: ucfirst(Country::current()->documentName('ese'))." ya es de {$owner->name}. Si es la misma persona, corrige el nombre en su ficha y reintenta; si no, revisa ".Country::current()->documentName('el').'.', code: 409);
         }
 
-        return Result::success(message: "{$owner->name} ya estaba registrado con esa cédula: quedó con su ficha.", data: (new ClientResource($owner))->resolve());
+        return Result::success(message: "{$owner->name} ya estaba registrado con ".Country::current()->documentName('ese').': quedó con su ficha.', data: (new ClientResource($owner))->resolve());
     }
 
     public function run(array $data, array $command): Result

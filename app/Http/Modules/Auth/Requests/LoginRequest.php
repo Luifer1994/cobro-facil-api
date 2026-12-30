@@ -12,6 +12,8 @@ class LoginRequest extends BaseFormRequest
             'login' => ['required', 'string', 'max:160'],
             'password' => ['required', 'string'],
             'tenant_id' => ['nullable', 'uuid'],
+            // La app ya sabe trabajar con otros países (moneda, indicativo, documento).
+            'supports_countries' => ['nullable', 'boolean'],
         ];
     }
 

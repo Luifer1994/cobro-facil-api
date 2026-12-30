@@ -4,6 +4,7 @@ namespace App\Http\Modules\Settings\Models;
 
 use App\Http\Bases\BaseModel;
 use App\Support\AuditTrail;
+use App\Support\Money;
 use App\Traits\Auditable;
 use App\Traits\Syncable;
 
@@ -13,8 +14,6 @@ class BusinessSetting extends BaseModel
 
     /** Mismas claves que FREQ de src/lib/loan en la app. */
     public const FREQUENCIES = ['diario', 'semanal', 'quincenal', 'mensual', 'cada'];
-
-    public const ROUNDINGS = [100, 500, 1000];
 
     /** next: abona a la siguiente cuota · last: abona a las últimas y termina antes. */
     public const OVERPAYMENT_MODES = ['next', 'last'];
@@ -91,6 +90,8 @@ class BusinessSetting extends BaseModel
         $changes = AuditTrail::diff($this, self::AUDIT_LABELS, [
             'default_interest' => fn ($value) => $value === null ? '—' : rtrim(rtrim(number_format((float) $value, 2, ',', ''), '0'), ',').' %',
             'interest_options' => fn ($value) => implode(', ', array_map(fn ($rate) => "{$rate} %", (array) $value)) ?: '—',
+            'rounding' => fn ($value) => Money::format((int) $value),
+            'late_fee' => fn ($value) => $value === null ? 'sin recargo' : Money::format((int) $value),
             'off_days' => fn ($value) => implode(', ', array_map(fn ($day) => $days[(int) $day] ?? $day, (array) $value)) ?: 'ninguno',
             'loan_charges' => fn ($value) => count((array) $value).' cargos',
         ]);

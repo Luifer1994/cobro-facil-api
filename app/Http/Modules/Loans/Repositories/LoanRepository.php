@@ -5,6 +5,7 @@ namespace App\Http\Modules\Loans\Repositories;
 use App\Http\Bases\BaseRepository;
 use App\Http\Modules\Clients\Models\Client;
 use App\Http\Modules\Loans\Models\Loan;
+use App\Support\Country;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -252,11 +253,14 @@ class LoanRepository extends BaseRepository
     private function search(Builder $query, string $search): void
     {
         $digits = preg_replace('/\D/', '', $search);
-        $query->where(function ($inner) use ($search, $digits) {
+        $document = Country::current()->cleanDocument($search);
+        $query->where(function ($inner) use ($search, $digits, $document) {
             $inner->whereHas('client', fn ($client) => $client->where('name', 'ilike', "%{$search}%"));
+            if ($document !== '') {
+                $inner->orWhereHas('client', fn ($client) => $client->where('document_number', 'like', "%{$document}%"));
+            }
             if ($digits !== '') {
-                $inner->orWhereHas('client', fn ($client) => $client->where('document_number', 'like', "%{$digits}%"))
-                    ->orWhere('number', (int) $digits);
+                $inner->orWhere('number', (int) $digits);
             }
         });
     }

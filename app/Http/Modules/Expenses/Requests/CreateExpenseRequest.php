@@ -3,6 +3,7 @@
 namespace App\Http\Modules\Expenses\Requests;
 
 use App\Http\Bases\BaseFormRequest;
+use App\Support\Country;
 
 /** Un gasto de la ruta. La foto va por multipart. `id` y `recorded_at` los manda el celular cuando lo hizo sin señal. */
 class CreateExpenseRequest extends BaseFormRequest
@@ -12,7 +13,7 @@ class CreateExpenseRequest extends BaseFormRequest
         return [
             'id' => ['nullable', 'uuid'],
             'expense_category_id' => ['required', 'uuid'],
-            'amount' => ['required', 'integer', 'min:100', 'max:99999999'],
+            'amount' => ['required', 'integer', 'min:'.Country::current()->money()['min_amount'], 'max:999999999'],
             'note' => ['nullable', 'string', 'max:255'],
             'evidence' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],

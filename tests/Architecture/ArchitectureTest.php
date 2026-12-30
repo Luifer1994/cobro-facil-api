@@ -102,6 +102,13 @@ class ArchitectureTest extends TestCase
             }
 
             $middleware = $route->gatherMiddleware();
+            // Lo público (festivos para la página) no pide sesión, pero sí tope de consultas.
+            if (Str::startsWith($uri, ['api/public/', 'api/tenant/public/'])) {
+                $this->assertNotEmpty(array_filter($middleware, fn ($name) => Str::startsWith($name, 'throttle:')), "La ruta $uri necesita throttle.");
+
+                continue;
+            }
+
             $this->assertContains('auth:api', $middleware, "La ruta $uri necesita auth:api.");
             $this->assertNotEmpty(
                 array_filter($middleware, fn ($name) => Str::startsWith($name, 'permission:')),

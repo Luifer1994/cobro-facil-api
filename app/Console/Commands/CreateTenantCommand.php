@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class CreateTenantCommand extends Command
 {
-    protected $signature = 'tenant:create {name} {email} {password} {--slug=} {--document-type=NIT} {--document=} {--phone=}';
+    protected $signature = 'tenant:create {name} {email} {password} {--slug=} {--document-type=NIT} {--document=} {--phone=} {--country=CO} {--currency=}';
 
     protected $description = 'Crea un negocio, su base y el primer administrador';
 
@@ -21,6 +21,8 @@ class CreateTenantCommand extends Command
             'document_type' => $this->option('document') ? $this->option('document-type') : null,
             'document_number' => $this->option('document'),
             'phone' => $this->option('phone'),
+            'country' => mb_strtoupper($this->option('country')),
+            'currency' => $this->option('currency') ? mb_strtoupper($this->option('currency')) : null,
             'admin_name' => $this->argument('name'),
         ]);
 

@@ -5,6 +5,7 @@ namespace App\Http\Modules\Clients\Models;
 use App\Http\Bases\BaseModel;
 use App\Http\Modules\Users\Models\User;
 use App\Support\AuditTrail;
+use App\Support\Country;
 use App\Traits\Auditable;
 use App\Traits\Syncable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -79,9 +80,9 @@ class Client extends BaseModel
             return ['category' => 'clients', 'action' => 'client.located', 'summary' => "marcó la casa de {$this->name}", 'detail' => $this->address];
         }
         $changes = AuditTrail::diff($this, [
-            'name' => 'Nombre', 'document_number' => 'Cédula', 'phone' => 'Celular', 'occupation' => 'Oficio', 'address' => 'Dirección',
+            'name' => 'Nombre', 'document_number' => ucfirst(Country::current()->documentName()), 'phone' => 'Celular', 'occupation' => 'Oficio', 'address' => 'Dirección',
             'neighborhood' => 'Barrio', 'reference_name' => 'Referencia', 'reference_phone' => 'Celular de la referencia', 'latitude' => 'Ubicación de la casa',
-            'photo_url' => 'Foto', 'document_photo_url' => 'Foto de la cédula', 'house_photo_url' => 'Foto de la casa', 'business_photo_url' => 'Foto del negocio',
+            'photo_url' => 'Foto', 'document_photo_url' => 'Foto '.Country::current()->documentName('del'), 'house_photo_url' => 'Foto de la casa', 'business_photo_url' => 'Foto del negocio',
         ], [
             'latitude' => fn ($value) => $value === null ? 'sin pin' : 'movida',
             'photo_url' => fn ($value) => $value ? 'nueva' : '—', 'document_photo_url' => fn ($value) => $value ? 'nueva' : '—',
